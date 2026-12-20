@@ -12,8 +12,8 @@ function decision(){
  if(state.fallback)return['ESP32 FALLBACK','Pi heartbeat lost. ESP32 alert active. Movement cancelled.'];
  var hr=+el('hrRange').value, spo2=+el('spo2Range').value, temp=+el('tempRange').value;
  if(spo2<90)return['SPO2 LOW','Screening needs attention. Recheck and inform family.'];
- if(hr<60||hr>100)return['HEART RATE ATTENTION','Rest and recheck the reading.'];
  if(temp<35||temp>38)return[temp<35?'TEMP LOW':'TEMP HIGH','Recheck temperature and ask how patient feels.'+(state.medicine?' Medicine reminder remains queued as secondary alert.':'')];
+ if(hr<60||hr>100)return['HEART RATE ATTENTION','Rest and recheck the reading.'];
  if(+el('batteryRange').value<20)return['BATTERY LOW','Charge before travel. Movement speed should stay limited.'+(state.medicine?' Medicine reminder remains queued.':'')];
  if(state.medicine)return['MEDICINE REMINDER','Medicine A reminder is due. No dose change.'];
  return['SYSTEM NORMAL','Simulation and dashboard are synchronized.'];
