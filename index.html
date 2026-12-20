@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
 <meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with companion AI chat. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261220d">
+<link rel="stylesheet" href="css/styles.css?v=20261220e">
 </head>
 <body>
 <header class="topbar">
@@ -13,7 +13,7 @@
     <h1>Autonomous Wheelchair Dashboard</h1>
     <p class="subtitle">Safe Navigation and Remote Biomedical Monitoring · AIUB Capstone Group 2027.1.20</p>
   </div>
-  <span class="badge-sim">Simulated data demo</span>
+  <div class="link-box"><span id="linkStatus" class="link-status live">Telemetry Live</span><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></div>
 </header>
 
 <main class="layout">
@@ -25,6 +25,22 @@
       <article class="card"><h2>Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
     </div>
 
+    <article class="panel access-panel">
+      <h2>Access and Live Link</h2>
+      <p id="roleSummary" class="muted"></p>
+      <div class="access-grid">
+        <label>User type <select id="roleSelect"><option value="doctor">Doctor</option><option value="patient">Patient</option><option value="caregiver">Caregiver</option><option value="relative">Relative / Family</option></select></label>
+        <label>Patient <select id="patientSelect"><option value="A">Patient A</option><option value="B">Patient B</option><option value="C">Patient C</option></select></label>
+        <label>Data source <select id="sourceSelect"><option>Browser simulation</option><option>Proteus bridge</option><option>Real hardware</option></select></label>
+        <div><strong>Movement:</strong> <span id="motionStatus">Stationary</span><br><small id="patientNote" class="muted"></small></div>
+      </div>
+      <div id="bridgeRow" class="bridge-row" style="display:none">
+        <input id="bridgeUrl" type="url" placeholder="WebSocket bridge URL, example ws://192.168.1.20:8765">
+        <button id="connectBridge" type="button">Connect</button>
+        <button id="disconnectBridge" type="button">Disconnect</button>
+      </div>
+      <p class="muted small">Proteus and hardware become Telemetry Live only after their bridge sends real messages. No bridge means Telemetry Offline.</p>
+    </article>
     <article class="panel simulation-panel">
       <h2>Live Simulation + Dashboard</h2>
       <p class="muted">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
@@ -68,7 +84,7 @@
       </div>
     </article>
 
-    <article class="panel">
+    <article class="panel" id="simulatorPanel">
       <h2>Vitals Simulator</h2>
       <p class="muted">Faculty can change values. The companion chat uses the same readings.</p>
       <label>Heart rate <input type="range" id="hrRange" min="30" max="180" value="75"> <output id="hrOut">75</output></label>
@@ -87,7 +103,7 @@
     <div class="two-col">
       <article class="panel">
         <h2>Medicine Reminder</h2>
-        <p class="medicine">Medicine A · 08:00</p>
+        <p class="medicine" id="medicineText">Medicine A · 08:00</p>
         <p class="muted">Saved name and time only. No dose change.</p>
       </article>
       <article class="panel">
@@ -96,7 +112,7 @@
       </article>
     </div>
 
-    <article class="panel">
+    <article class="panel" id="projectPanel">
       <h2>Project Information</h2>
       <ul class="info">
         <li><strong>Group:</strong> 2027.1.20 · Department of EEE, AIUB</li>
@@ -142,9 +158,10 @@
   <p>Group 2027.1.20 · Simulated data demo for faculty review · Screening only, not diagnosis · Emergency stop first, obstacle second</p>
 </footer>
 
-<script src="js/phrases.js?v=20261220d"></script>
-<script src="js/companion.js?v=20261220d"></script>
-<script src="js/app.js?v=20261220d"></script>
-<script src="js/simulation.js?v=20261220d"></script>
+<script src="js/phrases.js?v=20261220e"></script>
+<script src="js/companion.js?v=20261220e"></script>
+<script src="js/app.js?v=20261220e"></script>
+<script src="js/simulation.js?v=20261220e"></script>
+<script src="js/access.js?v=20261220e"></script>
 </body>
 </html>

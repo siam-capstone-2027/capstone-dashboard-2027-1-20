@@ -36,7 +36,7 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Expected test result: 40 passed, 0 failed.
+Expected test result: 37 passed, 0 failed.
 
 ## Deploy to GitHub Pages
 

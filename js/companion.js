@@ -76,6 +76,24 @@
     var v=this.vitals;
     return 'heart rate '+v.hr+', SpO2 '+v.spo2+' percent, temperature '+v.temp+' degrees';
   };
+
+  Companion.prototype.setContext=function(ctx){this.context=ctx||{};};
+  Companion.prototype.projectAnswer=function(t){
+    var ctx=this.context||{}; var role=ctx.role||'patient'; var patient=ctx.patient||'A';
+    function any(words){return words.some(function(w){return t.indexOf(w)!==-1;});}
+    if(any(['proteus','simulation','simulator','simulate'])) return 'The browser simulation and dashboard share the same readings. Proteus needs a bridge before this page can call it Telemetry Live. Without bridge messages, the correct state is Telemetry Offline.';
+    if(any(['hardware','real chair','real wheelchair','sensor','max30102','mlx90614','mega','esp32','raspberry','pi 4','pi 5'])) return 'Mega owns safety, sensors and motors. Pi handles companion, reminders and dashboard logic. ESP32 is fallback alert and STOP only. MAX30102 and MLX90614 are prototype screening sensors, not clinical devices.';
+    if(any(['doctor','caregiver','relative','family view','patient view','access','role','multiple patient','another patient'])) return 'Current view is '+role+' for Patient '+patient+'. Doctor sees full telemetry. Patient sees simple support. Caregiver sees medicine and alerts. Family sees plain summary. Switching patient changes readings, medicine and AI context together.';
+    if(any(['moving','stopped','motion','movement status','chair status','wheelchair status'])) return 'Current movement state is '+(ctx.motion||'Stationary')+'. Emergency stop wins first. Obstacle stop wins second. Fall-like motion and ESP32 fallback also block movement.';
+    if(any(['offline','online','connected','connection','telemetry live','telemetry offline','active'])) return ctx.connected ? 'Telemetry Live means fresh data is arriving from '+(ctx.source||'the selected source')+'.' : 'Telemetry Offline means no fresh bridge data is arriving. Last readings must not be treated as current.';
+    if(any(['battery','charge','charging'])) return 'Battery is shown on the dashboard. Below 20 percent is Battery Low in simulation. Please charge first before travel and keep speed limited.';
+    if(any(['obstacle','ultrasonic','distance','blocked'])) return 'Front ultrasonic sensing supports obstacle stop as second priority. It is a safety layer, not full autonomous navigation proof.';
+    if(any(['fall','tilt','shake','imu','mpu6050'])) return 'IMU support is extension evidence for tilt, shake and fall-like motion screening. It does not measure heart rate, SpO2 or blood pressure.';
+    if(any(['accuracy','dataset','training','model','machine learning','ml','ai model'])) return 'Current datasets are simulated. Simulated accuracy is not patient proof. Real data needs consent, ethics clearance and de-identification before training claims.';
+    if(any(['cost','price','budget','component','bom'])) return 'Component choice must match voltage, current, safety and prototype scale. Prototype motors must never be presented as person-carrying proof.';
+    if(any(['supervisor','defense','faculty','presentation','report','chapter'])) return 'For faculty, separate simulated evidence, host tests, Proteus evidence, bench evidence and hardware evidence. Never claim a state that has no screenshot or test record.';
+    return null;
+  };
   Companion.prototype.reply = function(raw){
     var original = String(raw||''); var t = norm(original); this.turn++;
     var bn = isBangla(original); var rbn = !bn && isRomanBn(t);
@@ -101,6 +119,7 @@
       return R('Please do not take a double dose on my advice, because that can be harmful. Follow what your doctor or pharmacist said earlier about a missed dose, and tell your family so the schedule can be checked. Your next reminder is '+this.medicine.name+' at '+this.medicine.time+'.');
     }
 
+    var project=this.projectAnswer(t); if(project) return R(project);
     // --- Known weak-answer fixes (19-20 Dec) ---
     if(has(t,['ami valo achi na','ami valo nei','আমি ভালো আছি না','i am not well','i feel unwell','not feeling well'])){
       this.pending='unwell_detail';

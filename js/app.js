@@ -212,6 +212,7 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
+  document.addEventListener('dashboard-context',function(e){companion.setContext(e.detail);});
   document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision==='SYSTEM NORMAL'){companion.alerts=[];renderAlerts();}else if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
   update(false);
 })();

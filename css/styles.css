@@ -66,3 +66,5 @@ footer{padding:18px 28px;color:var(--muted);text-align:center;border-top:1px sol
 .history-empty{color:var(--muted);font-size:13px;margin:0}
 
 .simulation-panel canvas{width:100%;height:auto}.sim-toggles{display:flex;gap:14px;flex-wrap:wrap}.sim-toggles label{display:flex;grid-template-columns:none;align-items:center;gap:6px;margin:4px 0}
+
+.link-box{display:flex;flex-direction:column;gap:2px;text-align:right}.link-status{font-weight:800;padding:6px 10px;border-radius:999px}.link-status.live{background:#dff5ea;color:#075c43}.link-status.offline{background:#ffe1e1;color:#8b1e1e}.access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.access-grid select,.bridge-row input{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px}.bridge-row{display:flex;gap:8px;margin-top:12px}.bridge-row input{flex:1}
