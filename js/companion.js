@@ -92,7 +92,7 @@
     if(any(['accuracy','dataset','training','model','machine learning','ml','ai model'])) return 'Current datasets are simulated. Simulated accuracy is not patient proof. Real data needs consent, ethics clearance and de-identification before training claims.';
     if(any(['cost','price','budget','component','bom'])) return 'Component choice must match voltage, current, safety and prototype scale. Prototype motors must never be presented as person-carrying proof.';
     if(any(['supervisor','defense','faculty','presentation','report','chapter'])) return 'For faculty, separate simulated evidence, host tests, Proteus evidence, bench evidence and hardware evidence. Never claim a state that has no screenshot or test record.';
-    return null;
+    if(any(['controller','motors','architecture','runs the ai','heartbeat','fallback'])) return 'Arduino Mega handles low-level safety and motors. Raspberry Pi 5 runs companion AI. If Pi heartbeat is lost, ESP32 fallback keeps safety control and movement stops.'; if(any(['diagnosis','screening','data real','real data'])) return 'Screening only, not diagnosis. Current records are simulated, not real individuals.'; return null;
   };
   Companion.prototype.reply = function(raw){
     var original = String(raw||''); var t = norm(original); this.turn++;
