@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
+<meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with companion AI chat. Simulated data demo.">
+<link rel="stylesheet" href="css/styles.css?v=20261220c">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Autonomous Wheelchair Dashboard</h1>
+    <p class="subtitle">Safe Navigation and Remote Biomedical Monitoring · AIUB Capstone Group 2027.1.20</p>
+  </div>
+  <span class="badge-sim">Simulated data demo</span>
+</header>
+
+<main class="layout">
+  <section class="column">
+    <div class="cards">
+      <article class="card"><h2>Heart Rate</h2><p class="value"><span id="hrValue">75</span> <small>BPM</small></p><p class="range">Screening 60–100</p></article>
+      <article class="card"><h2>SpO2</h2><p class="value"><span id="spo2Value">97</span> <small>%</small></p><p class="range">Screening 90–100</p></article>
+      <article class="card"><h2>Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
+      <article class="card"><h2>Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
+    </div>
+
+    <article class="panel status-panel">
+      <h2>System Status</h2>
+      <p id="statusBadge" class="status normal">SYSTEM NORMAL</p>
+      <p id="statusDetail" class="muted">Screening result normal. Screening only, not diagnosis.</p>
+      <div class="safety-row">
+        <span>1. Emergency stop</span><span>2. Obstacle check</span><span>3. Health screening</span>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h2>Vitals Simulator</h2>
+      <p class="muted">Faculty can change values. The companion chat uses the same readings.</p>
+      <label>Heart rate <input type="range" id="hrRange" min="30" max="180" value="75"> <output id="hrOut">75</output></label>
+      <label>SpO2 <input type="range" id="spo2Range" min="70" max="100" value="97"> <output id="spo2Out">97</output></label>
+      <label>Temperature <input type="range" id="tempRange" min="32" max="42" step="0.1" value="36.5"> <output id="tempOut">36.5</output></label>
+      <label>Battery <input type="range" id="batteryRange" min="0" max="100" value="82"> <output id="batteryOut">82</output></label>
+      <div class="btn-row">
+        <button id="presetNormal" type="button">Normal preset</button>
+        <button id="presetAttention" type="button">Needs attention preset</button>
+        <button id="presetFever" type="button">Fever preset (39°C)</button>
+      </div>
+      <canvas id="vitalsChart" width="640" height="180" aria-label="Vitals history chart"></canvas>
+      <p class="muted small">Chart: heart rate history from simulator changes.</p>
+    </article>
+
+    <div class="two-col">
+      <article class="panel">
+        <h2>Medicine Reminder</h2>
+        <p class="medicine">Medicine A · 08:00</p>
+        <p class="muted">Saved name and time only. No dose change.</p>
+      </article>
+      <article class="panel">
+        <h2>Alerts</h2>
+        <ul id="alertsList" class="alerts"><li class="muted">No alerts yet.</li></ul>
+      </article>
+    </div>
+
+    <article class="panel">
+      <h2>Project Information</h2>
+      <ul class="info">
+        <li><strong>Group:</strong> 2027.1.20 · Department of EEE, AIUB</li>
+        <li><strong>Architecture:</strong> Raspberry Pi 5 high-level companion AI · Arduino Mega low-level safety and motors</li>
+        <li><strong>AI:</strong> Vitals screening model plus companion assistant. Trained on simulated labelled data at this stage.</li>
+        <li><strong>Honest limit:</strong> Simulated records, not real individuals. Screening only, not diagnosis. Pi 5 voice hardware test pending.</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="column chat-column" id="chatColumn" aria-hidden="true">
+    <article class="panel chat-panel">
+      <div class="chat-head">
+        <h2>Companion AI Chat</h2>
+        <button id="newChatBtn" type="button">+ New chat</button>
+      </div>
+      <p class="muted">Chat in English, Bangla or Roman Bangla. Try the buttons or type your own question.</p>
+      <div class="chat-history-wrap">
+        <p class="history-label">Previous chats</p>
+        <div id="chatHistory" class="chat-history" aria-label="Previous chats"></div>
+      </div>
+      <div class="chips">
+        <button type="button" data-q="hi">hi</button>
+        <button type="button" data-q="how is my condition">how is my condition</button>
+        <button type="button" data-q="medicine time">medicine time</button>
+        <button type="button" data-q="ami valo achi na">ami valo achi na</button>
+        <button type="button" data-q="play a song">play a song</button>
+        <button type="button" data-q="call my son">call my son</button>
+        <button type="button" data-q="banglay bolo">banglay bolo</button>
+        <button type="button" data-q="tell me a joke">tell me a joke</button>
+      </div>
+      <div id="chatLog" class="chat-log" aria-live="polite"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Ask the companion anything related..." autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+    </article>
+  </section>
+</main>
+
+<button id="floatingAi" class="floating-ai" type="button" aria-label="Open AI chatbot" aria-expanded="false" aria-controls="chatColumn">💬<span>AI Chat</span></button>
+<footer>
+  <p>Group 2027.1.20 · Simulated data demo for faculty review · Screening only, not diagnosis · Emergency stop first, obstacle second</p>
+</footer>
+
+<script src="js/phrases.js?v=20261220c"></script>
+<script src="js/companion.js?v=20261220c"></script>
+<script src="js/app.js?v=20261220c"></script>
+</body>
+</html>
