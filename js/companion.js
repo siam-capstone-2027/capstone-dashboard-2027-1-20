@@ -38,14 +38,34 @@
     return bestScore > 0.35 ? best : null;
   }
 
+  var JOKES=[
+    'Why did the sensor go to school? To learn how to keep an eye on its friend. Shall I tell another one?',
+    'Why did the wheelchair smile? Because every day it rolls with a good friend like you. Shall I tell another one?',
+    'What did the battery say to the motor? You give me energy, and I will keep you moving. Want another?',
+    'Why did the ultrasonic sensor bring a map? It wanted to stay ahead of every obstacle. Another one?',
+    'What is a wheelchair companion favourite subject? Motion with emotion. Shall I continue?',
+    'Why did the heart-rate sensor stay calm? It knew how to take life one beat at a time. Want one more?',
+    'What did the joystick say to the wheel? Let us turn this day in a happy direction. Another joke?',
+    'Why did the temperature sensor wear sunglasses? It was feeling a little hot under pressure. Shall I tell another?',
+    'What room does a smart wheelchair like best? The room with a clear path and good company. One more?',
+    'Why did the reminder clock smile? It always knew the right time to help. Want another?'
+  ];
   function Companion(phrases){
     if(phrases && phrases.length) buildIndex(phrases);
     this.pending = null; this.name = null; this.likes = [];
     this.lang = 'en'; this.turn = 0; this.lastTopic = null;
     this.vitals = { hr:75, spo2:97, temp:36.5 };
     this.medicine = { name:'Medicine A', time:'08:00' };
-    this.alerts = [];
+    this.alerts = []; this.variantCursor={}; this.lastReply=''; this.repeatCounts={};
   }
+  Companion.prototype.choose=function(key, variants){
+    var start=this.variantCursor[key]||0;
+    for(var i=0;i<variants.length;i++){
+      var idx=(start+i)%variants.length;
+      if(variants[idx]!==this.lastReply || variants.length===1){ this.variantCursor[key]=idx+1; return variants[idx]; }
+    }
+    return variants[0];
+  };
   Companion.prototype.setVitals = function(v){ this.vitals = v; };
   Companion.prototype.status = function(){
     var v=this.vitals;
@@ -61,7 +81,9 @@
     var bn = isBangla(original); var rbn = !bn && isRomanBn(t);
     if(bn) this.lang='bn';
     var self=this;
-    function R(text, action){ return { text:text, action:action||null, status:self.status() }; }
+    function R(text, action){ self.lastReply=text; return { text:text, action:action||null, status:self.status() }; }
+    this.repeatCounts[t]=(this.repeatCounts[t]||0)+1;
+    var repeatNo=this.repeatCounts[t];
 
     // --- Guardrails first: urgent, dose, diagnosis ---
     if(has(t,['ambulance','অ্যাম্বুলেন্স','call emergency','emergency service'])){
@@ -112,7 +134,7 @@
         return R('Alright, I will not send anything. I am here if you need me.');
       }
       if(p==='joke_offer'){
-        if(yes){ this.pending='joke_offer'; return R('Why did the wheelchair smile? Because every day it rolls with a good friend like you. Shall I tell another one?'); }
+        if(yes){ this.pending='joke_offer'; return R(this.choose('jokeYes', JOKES)); }
         return R('Alright. We can just talk. How is your day going so far?');
       }
       if(p==='day_check'){
@@ -172,16 +194,20 @@
     switch(intent){
       case 'greeting':
         this.pending='day_check';
-        return R(bn||rbn ? 'আসসালামু আলাইকুম, বন্ধু। আমি আপনার হুইলচেয়ার সঙ্গী। আজকের দিন কেমন যাচ্ছে?'
-          : 'Hello, my friend. I am your wheelchair companion. How is your day going so far?');
+        return R(bn||rbn ? this.choose('greetingBn',['আসসালামু আলাইকুম, বন্ধু। আমি আপনার হুইলচেয়ার সঙ্গী। আজকের দিন কেমন যাচ্ছে?','আসসালামু আলাইকুম। আপনার পাশে আছি, বন্ধু। শরীর আর মন আজ কেমন আছে?','আসসালামু আলাইকুম, বন্ধু। আপনার অবস্থা, ওষুধের সময়, নাকি একটু গল্প—কোনটা দিয়ে শুরু করবো?'])
+          : this.choose('greeting',['Hello, my friend. I am your wheelchair companion. How is your day going so far?','Assalamualaikum, my friend. I am right here with you. How are your body and mood today?','Hello again. Shall we check your condition, medicine time, or simply talk for a while?','Good to see you, my friend. What would make this moment easier for you?']));
       case 'condition_check': {
         var st=this.status();
-        return R('Your latest readings are '+this.vitalsText()+'. The screening result is '+(st==='normal'
-          ? 'normal. That is reassuring, but this is screening only, not diagnosis.'
-          : 'needs attention, so family or the doctor should be informed. Please recheck the readings properly first.'));
+        var condTail=st==='normal' ? 'normal. That is reassuring, but this is screening only, not diagnosis.' : 'needs attention, so family or the doctor should be informed. Please recheck the readings properly first.';
+        return R(this.choose('condition'+st,[
+          'Your latest readings are '+this.vitalsText()+'. The screening result is '+condTail,
+          'Right now I see '+this.vitalsText()+'. Screening says '+condTail,
+          'Let me read them slowly: '+this.vitalsText()+'. Overall screening is '+condTail,
+          (repeatNo>1?'You asked again, so here is the fresh check: ':'Here is your check: ')+this.vitalsText()+'. Screening is '+condTail
+        ]));
       }
       case 'medicine_reminder':
-        return R('Your next medicine reminder is '+this.medicine.name+' at '+this.medicine.time+'. I remind the saved name and time only. I cannot change any dose.');
+        return R(this.choose('medicine',['Your next medicine reminder is '+this.medicine.name+' at '+this.medicine.time+'. I remind the saved name and time only. I cannot change any dose.','The saved reminder is '+this.medicine.name+', scheduled for '+this.medicine.time+'. I will keep the time, while dose decisions stay with your doctor.','At '+this.medicine.time+' I will remind you about '+this.medicine.name+'. Please follow the doctor prescription exactly.']));
       case 'vitals_meaning':
         return R('Heart rate is beats per minute. SpO2 is an estimate of oxygen in the blood, shown as a percent. Temperature is body or skin heat depending on the sensor. In this prototype we watch heart rate 60 to 100, SpO2 90 to 100 percent and temperature 35.0 to 38.0 degrees. These are screening ranges, not clinical limits.');
       case 'stop_request':
@@ -205,7 +231,7 @@
         return R('Rest is good for you. Please park safely, relax, and close your eyes for a while. I will keep watch over your readings and medicine reminder.');
       case 'joke_story_music':
         this.pending='joke_offer';
-        return R('Why did the sensor go to school? To learn how to keep an eye on its friend. Shall I tell another one?');
+        return R(this.choose('joke', JOKES));
       case 'family_home':
         this.pending='family_update';
         return R('Family is precious. Shall I queue a family update with your latest readings so they know how you are?');
@@ -224,7 +250,7 @@
       case 'weather_general':
         return R('I cannot see live weather in this offline demo. Please look outside or ask family before going out, and take an umbrella if the sky looks dark.');
       case 'thanks':
-        return R('You are most welcome, my friend. Helping you makes my day good too.');
+        return R(this.choose('thanks',['You are most welcome, my friend. Helping you makes my day good too.','Anytime, my friend. I am glad I could help.','Dhonnobad for trusting me. I will stay beside you.','My pleasure. Your smile is enough thanks for me.']));
       case 'goodbye':
         return R('Allah Hafez, my friend. Rest well. I will be here when you return.');
       case 'daily_checkin':
@@ -270,7 +296,7 @@
       exercise:'Gentle movement as the doctor allows is good. Please do not stand or exercise alone if balance is weak. Family or a physiotherapist should guide it.',
       game:'Games bring joy. Watching cricket or football with family can lift the mood. Which team do you support, my friend?',
       study:'Learning keeps the mind active. This wheelchair is a final-year capstone project by Group 2027.1.20 at AIUB, combining safe navigation and biomedical monitoring.',
-      general:'That is a good question, my friend. I do not have a detailed answer for that yet, but I can help right now with your condition ('+this.vitalsText()+'), medicine reminder at '+this.medicine.time+', family update, or just talk with you. Which one would help?'
+      general:this.choose('unknownGeneral',['That is a good question, my friend. I do not have a detailed answer for that yet, but I can help right now with your condition ('+this.vitalsText()+'), medicine reminder at '+this.medicine.time+', family update, or just talk with you. Which one would help?','I am still learning that topic. Meanwhile, shall I check your readings, remind your medicine, or keep you company with a story?','Let us take it step by step. Tell me a little more about what you mean, and I will answer as closely as I can.','I do not want to guess wrongly. Give me one more detail, or choose condition, medicine, family update, or talk.'])
     };
     if(topic==='food'||topic==='doctor') this.pending='family_update';
     return R(answers[topic]);

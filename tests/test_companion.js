@@ -17,7 +17,7 @@ check('phrase database expanded >20000', global.PHRASES.length > 20000, global.P
 // Known weak answers 19-20 Dec
 let c = fresh();
 check('play a song honest music limit', /cannot play music/i.test(c.reply('play a song').text));
-check('yes after song gives joke', /wheelchair smile/i.test(c.reply('yes').text));
+check('yes after song gives joke', /shall i|want another|one more/i.test(c.reply('yes').text));
 c = fresh();
 check('open the door honest limit', /cannot open the door/i.test(c.reply('open the door').text));
 check('yes queues family update', /family update queued/i.test(c.reply('yes').text));
@@ -82,6 +82,16 @@ for (const q of basics) {
   if (!t || t.length < 15) bad.push(q + ' -> ' + t);
 }
 check('basic sweep ' + basics.length + ' questions all answered', bad.length === 0, bad.join(' | '));
+
+c = fresh();
+const jokes = Array.from({length:6}, () => c.reply('tell me a joke').text);
+check('repeated joke request gives different jokes', new Set(jokes).size === jokes.length, jokes.join(' | '));
+c = fresh();
+const conditions = Array.from({length:4}, () => c.reply('how is my condition').text);
+check('repeated condition request varies wording', new Set(conditions).size === conditions.length, conditions.join(' | '));
+c = fresh();
+const greetings = Array.from({length:4}, () => c.reply('hi').text);
+check('repeated greeting varies wording', new Set(greetings).size === greetings.length, greetings.join(' | '));
 
 console.log(`\n${pass} passed, ${fail} failed, phrases=${global.PHRASES.length}`);
 process.exit(fail ? 1 : 0);

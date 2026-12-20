@@ -44,9 +44,12 @@ footer{padding:18px 28px;color:var(--muted);text-align:center;border-top:1px sol
 .chat-column{display:none}
 .floating-ai{position:fixed;right:20px;bottom:20px;z-index:999;width:64px;height:64px;border-radius:50%;font-size:28px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
 .floating-ai span{position:absolute;right:70px;background:#1c2733;color:#fff;padding:8px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
-.chat-column.floating-open{display:flex;position:fixed;right:16px;bottom:96px;z-index:998;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 120px);box-shadow:0 18px 50px rgba(0,0,0,.28)}
-.chat-column.floating-open .chat-panel{max-height:calc(100vh - 120px);overflow:hidden}
-.chat-column.floating-open .chat-log{min-height:180px}
+.chat-column.floating-open{display:flex;position:fixed;right:16px;bottom:96px;z-index:998;width:min(440px,calc(100vw - 32px));height:min(680px,calc(100dvh - 112px));max-height:calc(100dvh - 112px);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.chat-column.floating-open .chat-panel{width:100%;height:100%;max-height:100%;overflow:hidden}
+.chat-column.floating-open .chat-log{min-height:0;max-height:none;flex:1 1 auto}
+.chat-column.floating-open .chat-history{max-height:76px;flex:0 0 auto}
+.chat-column.floating-open .chips{flex:0 0 auto}
+.chat-column.floating-open .chat-form{flex:0 0 auto}
 .chat-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .chat-head h2{margin:0}
 #newChatBtn{padding:8px 12px;border-radius:999px;font-size:13px;white-space:nowrap}

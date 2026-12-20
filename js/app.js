@@ -87,7 +87,7 @@
   }
   function resetCompanionContext(chat){
     companion.pending=null; companion.name=null; companion.likes=[];
-    companion.lang='en'; companion.turn=0; companion.lastTopic=null;
+    companion.lang='en'; companion.turn=0; companion.lastTopic=null; companion.variantCursor={}; companion.lastReply=''; companion.repeatCounts={};
     // Fresh chat (only greeting) waits for day check-in answer.
     if(chat && chat.messages.length<=1) companion.pending='day_check';
   }
@@ -182,13 +182,27 @@
     document.getElementById('chatInput').focus();
   });
 
-  document.getElementById('floatingAi').addEventListener('click',function(){
-    var col=document.querySelector('.chat-column');
-    var open=col.classList.toggle('floating-open');
-    this.setAttribute('aria-expanded', open?'true':'false');
-    this.setAttribute('aria-label', open?'Close AI chatbot':'Open AI chatbot');
-    col.setAttribute('aria-hidden', open?'false':'true');
+  var floatingAi=document.getElementById('floatingAi');
+  var chatColumn=document.querySelector('.chat-column');
+  function setChatOpen(open){
+    chatColumn.classList.toggle('floating-open', open);
+    floatingAi.setAttribute('aria-expanded', open?'true':'false');
+    floatingAi.setAttribute('aria-label', open?'Close AI chatbot':'Open AI chatbot');
+    chatColumn.setAttribute('aria-hidden', open?'false':'true');
     if(open) document.getElementById('chatInput').focus();
+  }
+  floatingAi.addEventListener('click',function(e){
+    e.stopPropagation();
+    setChatOpen(!chatColumn.classList.contains('floating-open'));
+  });
+  chatColumn.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(e){
+    if(chatColumn.classList.contains('floating-open') && !chatColumn.contains(e.target) && !floatingAi.contains(e.target)){
+      setChatOpen(false);
+    }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && chatColumn.classList.contains('floating-open')) setChatOpen(false);
   });
   loadChats();
   if(!chats.length || !activeChat()){
