@@ -68,7 +68,7 @@ document.addEventListener('simulation-state',function(e){
  if(d==='EMERGENCY STOP')ctx.motion='Emergency stopped';
  else if(d==='OBSTACLE STOP')ctx.motion='Stopped — obstacle ahead';
  else if(d==='FALL-LIKE MOTION')ctx.motion='Stopped — fall-like motion';
- else if(d==='ESP32 FALLBACK')ctx.motion='Stopped — fallback active';
+ else if(d==='ESP32 FALLBACK')ctx.motion='Stopped — fallback active';else if(ctx.motion.indexOf('Stopped')===0)ctx.motion='Stationary';
  render();
 });
 [['simForward','Moving forward'],['simLeft','Turning left'],['simRight','Turning right'],['simReset','Stationary']].forEach(function(pair){
