@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
 <meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with companion AI chat. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261220c">
+<link rel="stylesheet" href="css/styles.css?v=20261220d">
 </head>
 <body>
 <header class="topbar">
@@ -24,6 +24,40 @@
       <article class="card"><h2>Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
       <article class="card"><h2>Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
     </div>
+
+    <article class="panel simulation-panel">
+      <h2>Live Simulation + Dashboard</h2>
+      <p class="muted">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
+      <canvas id="simCanvas" width="660" height="300" aria-label="Wheelchair corridor simulation"></canvas>
+      <p><strong id="simDecision">SYSTEM NORMAL</strong> · <span id="simDetail">Simulation and dashboard are synchronized.</span></p>
+      <p class="muted" id="simTelemetry"></p>
+      <div class="btn-row">
+        <button type="button" data-sim-preset="normal">Normal</button>
+        <button type="button" data-sim-preset="fever">Fever</button>
+        <button type="button" data-sim-preset="spo2">Low SpO2</button>
+        <button type="button" data-sim-preset="fall">Fall-like</button>
+        <button type="button" data-sim-preset="obstacle">Obstacle</button>
+        <button type="button" data-sim-preset="medicine">Medicine</button>
+        <button type="button" data-sim-preset="fallback">Pi heartbeat lost</button>
+        <button type="button" data-sim-preset="estop">Emergency stop</button>
+        <button type="button" data-sim-preset="templow">Temp low</button>
+        <button type="button" data-sim-preset="hr">Heart rate attention</button>
+        <button type="button" data-sim-preset="battery">Battery low</button>
+      </div>
+      <div class="btn-row">
+        <button id="simLeft" type="button">Turn left</button>
+        <button id="simForward" type="button">Move forward</button>
+        <button id="simRight" type="button">Turn right</button>
+        <button id="simReset" type="button">Reset simulation</button>
+      </div>
+      <div class="sim-toggles">
+        <label><input id="simObstacle" type="checkbox"> Obstacle</label>
+        <label><input id="simEstop" type="checkbox"> Emergency stop</label>
+        <label><input id="simFall" type="checkbox"> Fall-like motion</label>
+        <label><input id="simFallback" type="checkbox"> ESP32 fallback</label>
+        <label><input id="simMedicine" type="checkbox"> Medicine due</label>
+      </div>
+    </article>
 
     <article class="panel status-panel">
       <h2>System Status</h2>
@@ -108,8 +142,9 @@
   <p>Group 2027.1.20 · Simulated data demo for faculty review · Screening only, not diagnosis · Emergency stop first, obstacle second</p>
 </footer>
 
-<script src="js/phrases.js?v=20261220c"></script>
-<script src="js/companion.js?v=20261220c"></script>
-<script src="js/app.js?v=20261220c"></script>
+<script src="js/phrases.js?v=20261220d"></script>
+<script src="js/companion.js?v=20261220d"></script>
+<script src="js/app.js?v=20261220d"></script>
+<script src="js/simulation.js?v=20261220d"></script>
 </body>
 </html>

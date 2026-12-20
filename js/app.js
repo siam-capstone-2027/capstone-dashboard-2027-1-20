@@ -46,9 +46,10 @@
     els.hrOut.textContent=v.hr; els.spo2Out.textContent=v.spo2;
     els.tempOut.textContent=v.temp.toFixed(1); els.batteryOut.textContent=els.batteryRange.value;
     var st=companion.status();
-    statusBadge.textContent = st==='normal' ? 'SYSTEM NORMAL' : 'NEEDS ATTENTION';
-    statusBadge.className = 'status '+(st==='normal'?'normal':'attention');
-    statusDetail.textContent = st==='normal'
+    var sim=window.simulationState;
+    statusBadge.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.decision : (st==='normal' ? 'SYSTEM NORMAL' : 'NEEDS ATTENTION');
+    statusBadge.className = 'status '+((!sim||sim.decision==='SYSTEM NORMAL')&&st==='normal'?'normal':'attention');
+    statusDetail.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.detail+' Screening only, not diagnosis.' : st==='normal'
       ? 'Screening result normal. Screening only, not diagnosis.'
       : 'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.';
     if(pushHistory){ history.push(v.hr); if(history.length>40) history.shift(); }
@@ -211,5 +212,6 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
+  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
   update(false);
 })();
