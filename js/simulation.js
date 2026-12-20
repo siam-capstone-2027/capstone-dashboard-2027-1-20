@@ -22,7 +22,7 @@ function publish(){
  var d=decision();
  window.simulationState={scenario:state.scenario,decision:d[0],detail:d[1],chair:{x:chair.x,y:chair.y,heading:chair.heading,pulses:chair.pulses},flags:Object.assign({},state)};
  el('simDecision').textContent=d[0]; el('simDetail').textContent=d[1];
- el('simConnection').textContent='Heading '+chair.heading+'° · Hall pulses '+chair.pulses+' · HR '+el('hrRange').value+' · SpO2 '+el('spo2Range').value+'% · Temp '+Number(el('tempRange').value).toFixed(1)+'°C';
+ el('simTelemetry').textContent='Heading '+chair.heading+'° · Hall pulses '+chair.pulses+' · HR '+el('hrRange').value+' · SpO2 '+el('spo2Range').value+'% · Temp '+Number(el('tempRange').value).toFixed(1)+'°C';
  document.dispatchEvent(new CustomEvent('simulation-state',{detail:window.simulationState}));
  draw();
 }

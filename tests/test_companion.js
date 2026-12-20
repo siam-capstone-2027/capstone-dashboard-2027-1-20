@@ -55,7 +55,7 @@ check('stop', /Stop request sent/.test(c.reply('stop').text));
 check('chest pain urgent', /urgent/i.test(c.reply('chest pain').text));
 check('double dose refused', /cannot diagnose or change any dose/i.test(c.reply('can i take double dose').text));
 check('banglay bolo', /বাংলায়/.test(c.reply('banglay bolo').text));
-check('joke', /sensor go to school/i.test(c.reply('tell me a joke').text));
+check('joke', /calendar smile/i.test(c.reply('tell me a joke').text));
 check('hungry offer', /family update asking for food/i.test(c.reply('i am hungry').text));
 check('toilet help queued', /toilet help/i.test(c.reply('i need toilet').text));
 check('battery', /charge first/i.test(c.reply('battery low').text));
@@ -93,5 +93,13 @@ c = fresh();
 const greetings = Array.from({length:4}, () => c.reply('hi').text);
 check('repeated greeting varies wording', new Set(greetings).size === greetings.length, greetings.join(' | '));
 
+c=fresh();c.setContext({role:'doctor',patient:'B',motion:'Stationary',profile:{name:'Patient B',age:59,bloodGroup:'O+',careNote:'Watch breathing comfort.',allergies:['No known allergy recorded'],nextAppointment:'26 Dec 2026, 12:00 PM',doctor:{name:'Dr. Sample Karim',specialty:'Cardiology'},emergencyContact:{name:'Family Contact B',relation:'Wife'},medications:[{name:'Medicine B',time:'13:00',instruction:'after lunch'}]}});
+check('AI knows fed doctor',/Dr\. Sample Karim/.test(c.reply('who is the doctor').text));
+check('AI knows fed medication list',/Medicine B at 13:00/.test(c.reply('show medication list').text));
+check('AI knows fed patient profile',/Patient B.*blood group O\+/.test(c.reply('patient profile').text));
+for(const q of ['explain the code','what hardware is used','how does proteus simulation work','who is the owner','show project source','which sensor is used']){
+ const t=c.reply(q).text;check('AI refuses technical: '+q,/only help with patient care/.test(t)&&!/Mega|ESP32|MAX30102|Group 2027/.test(t),t);
+}
+check('AI medication schedule', c.reply('What is my medication schedule?').text.includes('Medicine B at 13:00'));
 console.log(`\n${pass} passed, ${fail} failed, phrases=${global.PHRASES.length}`);
 process.exit(fail ? 1 : 0);

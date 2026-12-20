@@ -39,16 +39,16 @@
   }
 
   var JOKES=[
-    'Why did the sensor go to school? To learn how to keep an eye on its friend. Shall I tell another one?',
+    'Why did the calendar smile? Every day brought a new chance to feel better. Shall I tell another one?',
     'Why did the wheelchair smile? Because every day it rolls with a good friend like you. Shall I tell another one?',
-    'What did the battery say to the motor? You give me energy, and I will keep you moving. Want another?',
-    'Why did the ultrasonic sensor bring a map? It wanted to stay ahead of every obstacle. Another one?',
-    'What is a wheelchair companion favourite subject? Motion with emotion. Shall I continue?',
-    'Why did the heart-rate sensor stay calm? It knew how to take life one beat at a time. Want one more?',
-    'What did the joystick say to the wheel? Let us turn this day in a happy direction. Another joke?',
-    'Why did the temperature sensor wear sunglasses? It was feeling a little hot under pressure. Shall I tell another?',
-    'What room does a smart wheelchair like best? The room with a clear path and good company. One more?',
-    'Why did the reminder clock smile? It always knew the right time to help. Want another?'
+    'What did the teacup say to the morning? You make every day warmer. Want another?',
+    'Why did the garden bring a chair? It wanted everyone to rest and enjoy the flowers. Another one?',
+    'What is a companion favourite subject? Kindness with a smile. Shall I continue?',
+    'Why did the clock stay calm? It knew how to take life one minute at a time. Want one more?',
+    'What did the umbrella say to the rain? We can get through this together. Another joke?',
+    'Why did the blanket wear sunglasses? It was ready for a bright and cozy day. Shall I tell another?',
+    'What room feels best? The room with family, laughter and good company. One more?',
+    'Why did the reminder bell smile? It always knew the right time to help. Want another?'
   ];
   function Companion(phrases){
     if(phrases && phrases.length) buildIndex(phrases);
@@ -77,22 +77,50 @@
     return 'heart rate '+v.hr+', SpO2 '+v.spo2+' percent, temperature '+v.temp+' degrees';
   };
 
-  Companion.prototype.setContext=function(ctx){this.context=ctx||{};};
-  Companion.prototype.projectAnswer=function(t){
-    var ctx=this.context||{}; var role=ctx.role||'patient'; var patient=ctx.patient||'A';
+  Companion.prototype.setContext=function(ctx){
+    ctx=ctx||{};
+    // Care context only. Technical/source details are deliberately not accepted.
+    this.context={role:ctx.role||'patient',patient:ctx.patient||'A',motion:ctx.motion||'Stationary',profile:ctx.profile||null};
+    var meds=this.context.profile&&this.context.profile.medications;
+    if(meds&&meds.length)this.medicine={name:meds[0].name,time:meds[0].time};
+  };
+  Companion.prototype.careAnswer=function(t){
+    var ctx=this.context||{}; var p=ctx.profile||{};
     function any(words){return words.some(function(w){return t.indexOf(w)!==-1;});}
-    if(any(['proteus','simulation','simulator','simulate'])) return 'The browser simulation and dashboard share the same readings. Proteus needs a bridge before this page can call it Live Connection. Without bridge messages, the correct state is Connection Lost.';
-    if(any(['hardware','real chair','real wheelchair','sensor','max30102','mlx90614','mega','esp32','raspberry','pi 4','pi 5'])) return 'Mega owns safety, sensors and motors. Pi handles companion, reminders and dashboard logic. ESP32 is fallback alert and STOP only. MAX30102 and MLX90614 are prototype screening sensors, not clinical devices.';
-    if(any(['doctor','caregiver','relative','family view','patient view','access','role','multiple patient','another patient'])) return 'Current view is '+role+' for Patient '+patient+'. Doctor sees full live readings. Patient sees simple support. Caregiver sees medicine and alerts. Family sees plain summary. Switching patient changes readings, medicine and AI context together.';
-    if(any(['moving','stopped','motion','movement status','chair status','wheelchair status'])) return 'Current movement state is '+(ctx.motion||'Stationary')+'. Emergency stop wins first. Obstacle stop wins second. Fall-like motion and ESP32 fallback also block movement.';
-    if(any(['offline','online','connected','connection','telemetry live','telemetry offline','active'])) return ctx.connected ? 'Live Connection means fresh data is arriving from '+(ctx.source||'the selected source')+'.' : 'Connection Lost means no fresh bridge data is arriving. Last readings must not be treated as current.';
-    if(any(['battery','charge','charging'])) return 'Battery is shown on the dashboard. Below 20 percent is Battery Low in simulation. Please charge first before travel and keep speed limited.';
-    if(any(['obstacle','ultrasonic','distance','blocked'])) return 'Front ultrasonic sensing supports obstacle stop as second priority. It is a safety layer, not full autonomous navigation proof.';
-    if(any(['fall','tilt','shake','imu','mpu6050'])) return 'IMU support is extension evidence for tilt, shake and fall-like motion screening. It does not measure heart rate, SpO2 or blood pressure.';
-    if(any(['accuracy','dataset','training','model','machine learning','ml','ai model'])) return 'Current datasets are simulated. Simulated accuracy is not patient proof. Real data needs consent, ethics clearance and de-identification before training claims.';
-    if(any(['cost','price','budget','component','bom'])) return 'Component choice must match voltage, current, safety and prototype scale. Prototype motors must never be presented as person-carrying proof.';
-    if(any(['supervisor','defense','faculty','presentation','report','chapter'])) return 'For faculty, separate simulated evidence, host tests, Proteus evidence, bench evidence and hardware evidence. Never claim a state that has no screenshot or test record.';
-    if(any(['controller','motors','architecture','runs the ai','heartbeat','fallback'])) return 'Arduino Mega handles low-level safety and motors. Raspberry Pi 5 runs companion AI. If Pi heartbeat is lost, ESP32 fallback keeps safety control and movement stops.'; if(any(['diagnosis','screening','data real','real data'])) return 'Screening only, not diagnosis. Current records are simulated, not real individuals.'; return null;
+    if(any(['code','coding','hardware','simulation','simulator','proteus','owner','source','project','sensor','mega','esp32','raspberry','arduino','dataset','training data','who built','who made','developer','architecture','circuit','wiring','library','github','backend','server','database','api','algorithm','model accuracy','capstone','university project','faculty','supervisor','defense','component','bom','cost analysis'])){
+      return 'I only help with patient care, readings, medicine reminders, appointments and family updates. I do not have technical or ownership information. Shall I check the patient condition or medicine schedule instead?';
+    }
+    if(any(['my doctor','doctor name','who is the doctor','treating doctor','specialist','ডাক্তার কে','doctor ke'])){
+      return p.doctor ? 'The treating doctor is '+p.doctor.name+', '+p.doctor.specialty+'. Next appointment: '+(p.nextAppointment||'not scheduled')+'.' : 'No doctor information has been provided to me yet.';
+    }
+    if(any(['all medicine','all medication','medicine list','medication schedule','medication list','all medication','medication list','what medicines','which medicines','oshudh list','ওষুধের তালিকা'])){
+      return p.medications&&p.medications.length ? 'Saved medicines for '+(p.name||'this patient')+': '+p.medications.map(function(m){return m.name+' at '+m.time+' ('+m.instruction+')';}).join('; ')+'. I cannot change any dose.' : 'No medication list has been provided to me yet.';
+    }
+    if(any(['allergy','allergies','allergic','অ্যালার্জি'])){
+      return p.allergies&&p.allergies.length ? 'Saved allergy note: '+p.allergies.join(', ')+'. Please confirm this with the doctor before any new medicine.' : 'No allergy information has been provided to me yet.';
+    }
+    if(any(['appointment','next visit','checkup date','doctor visit','সাক্ষাৎ'])){
+      return p.nextAppointment ? 'Next appointment is '+p.nextAppointment+' with '+(p.doctor?p.doctor.name:'the doctor')+'.' : 'No appointment has been provided to me yet.';
+    }
+    if(any(['emergency contact','family contact','caregiver name','relative name','জরুরি যোগাযোগ'])){
+      return p.emergencyContact ? 'Emergency contact is '+p.emergencyContact.name+' ('+p.emergencyContact.relation+'). I can queue an update for them when asked.' : 'No emergency contact has been provided to me yet.';
+    }
+    if(any(['patient profile','patient information','patient info','who is the patient','patient name','blood group','age of patient','medical history','condition history','রোগীর তথ্য'])){
+      return p.name ? p.name+', age '+p.age+', blood group '+p.bloodGroup+'. Care note: '+p.careNote+' Doctor: '+(p.doctor?p.doctor.name:'not provided')+'.' : 'No patient profile has been provided to me yet.';
+    }
+    if(any(['moving','stopped','motion','movement status','chair status','wheelchair status'])){
+      return 'Current movement state is '+(ctx.motion||'Stationary')+'. Please keep the path clear and ask for help if movement feels unsafe.';
+    }
+    if(any(['battery','charge','charging'])){
+      return 'Please charge first before a long journey. If charge is low, avoid going far and ask family or the caregiver for help.';
+    }
+    if(any(['obstacle','blocked','something in front','badha','বাধা'])){
+      return 'Please stop safely and keep the path clear. Obstacle check is second priority after emergency stop. Ask someone nearby for help if the way is blocked.';
+    }
+    if(any(['fall','tilt','shake','fell','pore gechi'])){
+      return 'If there was a fall or strong shaking, please stay seated and call family or medical help at once. Do not try to stand alone.';
+    }
+    return null;
   };
   Companion.prototype.reply = function(raw){
     var original = String(raw||''); var t = norm(original); this.turn++;
@@ -119,7 +147,7 @@
       return R('Please do not take a double dose on my advice, because that can be harmful. Follow what your doctor or pharmacist said earlier about a missed dose, and tell your family so the schedule can be checked. Your next reminder is '+this.medicine.name+' at '+this.medicine.time+'.');
     }
 
-    var project=this.projectAnswer(t); if(project) return R(project);
+    var care=this.careAnswer(t); if(care) return R(care);
     // --- Known weak-answer fixes (19-20 Dec) ---
     if(has(t,['ami valo achi na','ami valo nei','আমি ভালো আছি না','i am not well','i feel unwell','not feeling well'])){
       this.pending='unwell_detail';
@@ -132,14 +160,14 @@
     }
     if(has(t,['play a song','play music','sing a song','gaan shonao','গান শোনাও'])){
       this.pending='joke_offer';
-      return R('I cannot play music in this web demo yet. Music will come with the Raspberry Pi 5 speaker stage. Until then, shall I tell you a small joke or shall we talk for a while?');
+      return R('I cannot play music here yet, my friend. Shall I tell you a small joke or shall we talk for a while?');
     }
     if(has(t,['call my son','call my daughter','call my wife','call my husband','call my family','amar chele ke dako','amar meye ke dako','আমার ছেলেকে ডাকো'])){
       this.pending='family_update';
       return R('I cannot place a phone call by myself yet. Shall I queue a family update with your latest readings ('+this.vitalsText()+') so they know you want to talk?');
     }
     if(has(t,['turn left','turn right','go faster','go slower','go forward','go back','bame ghoro','dane ghoro','বামে ঘোরো','ডানে ঘোরো'])){
-      return R('Voice driving is not switched on in this web demo, so the joystick stays in control. On the wheelchair, the Arduino Mega checks emergency stop first and obstacle second, and speed stays limited for safety.');
+      return R('Voice driving is not switched on, my friend. Please move slowly, keep clear space around you, and speed stays limited for safety.');
     }
 
     // --- Context: yes/no/maybe answering pending question ---
@@ -189,7 +217,7 @@
     // --- Intent scoring over phrase database, then handlers ---
     var intent = scoreIntent(t);
     // Direct keyword overrides for precision
-    if(has(t,['medicine','tablet','oshudh','ওষুধ','pill'])) intent='medicine_reminder';
+    if(has(t,['medicine','medication','tablet','oshudh','ওষুধ','pill'])) intent='medicine_reminder';
     if(has(t,['condition','obostha','অবস্থা','how am i'])) intent='condition_check';
     if(has(t,['spo2','oxygen','heart rate','pulse']) && has(t,['mean','mane','মানে','what','ki'])) intent='vitals_meaning';
     if(has(t,['stop','thamo','থামো'])) intent='stop_request';
@@ -228,10 +256,10 @@
       case 'medicine_reminder':
         return R(this.choose('medicine',['Your next medicine reminder is '+this.medicine.name+' at '+this.medicine.time+'. I remind the saved name and time only. I cannot change any dose.','The saved reminder is '+this.medicine.name+', scheduled for '+this.medicine.time+'. I will keep the time, while dose decisions stay with your doctor.','At '+this.medicine.time+' I will remind you about '+this.medicine.name+'. Please follow the doctor prescription exactly.']));
       case 'vitals_meaning':
-        return R('Heart rate is beats per minute. SpO2 is an estimate of oxygen in the blood, shown as a percent. Temperature is body or skin heat depending on the sensor. In this prototype we watch heart rate 60 to 100, SpO2 90 to 100 percent and temperature 35.0 to 38.0 degrees. These are screening ranges, not clinical limits.');
+        return R('Heart rate is beats per minute. SpO2 is an estimate of oxygen in the blood, shown as a percent. Temperature is body heat. For screening we watch heart rate 60 to 100, SpO2 90 to 100 percent and temperature 35.0 to 38.0 degrees. These are screening ranges only, not a diagnosis.');
       case 'stop_request':
         this.alerts.push('Stop requested');
-        return R('Stop request sent to the Mega controller. Motors stop under hard safety rules. Emergency stop always stays first priority.','STOP');
+        return R('Stop request sent. Please stay seated safely. Emergency stop always stays first priority.','STOP');
       case 'emergency_help':
         this.alerts.push('Help alert queued');
         return R('I am here. Help alert queued for your family. Please also call out to someone nearby if you can. Are you hurt, or is it something else?','ALERT');
@@ -257,17 +285,17 @@
       case 'going_out':
         return R('Going outside can refresh the mind. Please check the battery first, take a family member or caregiver along, and avoid rough roads. Shall I check your readings before you go?');
       case 'wheelchair_use':
-        return R('Use the joystick slowly and keep clear space around the chair. Emergency stop is first priority and obstacle check is second on the Mega controller. Voice driving is a later stage.');
+        return R('Move slowly and keep clear space around the chair. Emergency stop is first priority and obstacle check is second. I cannot drive by voice.');
       case 'battery':
-        return R('Please check the battery before a long journey. If it is low, charge first and avoid going far. The dashboard battery card shows the simulated level in this demo.');
+        return R('Please check the charge before a long journey. If it is low, charge first and avoid going far.');
       case 'obstacle':
-        return R('If something is in front, the ultrasonic sensor should stop the chair. Obstacle check is second priority after emergency stop. Please keep the path clear and move slowly.');
+        return R('If something is in front, please stop safely. Obstacle check is second priority after emergency stop. Keep the path clear and move slowly.');
       case 'identity': case 'assistant_info':
-        return R('I am your wheelchair companion, built by Group 2027.1.20 at AIUB. I talk with you, remind medicine, watch screening readings and queue family updates. I am not a doctor and not a human.');
+        return R('I am your wheelchair companion. I talk with you, remind medicine, explain screening readings and queue family updates. I am not a doctor and not a human.');
       case 'capabilities':
         return R('I can check your screening condition, remind medicine time, explain heart rate, SpO2 and temperature, talk with you when you feel lonely, queue family updates, and raise help alerts. Try asking me any of those.');
       case 'weather_general':
-        return R('I cannot see live weather in this offline demo. Please look outside or ask family before going out, and take an umbrella if the sky looks dark.');
+        return R('I cannot see live weather here. Please look outside or ask family before going out, and take an umbrella if the sky looks dark.');
       case 'thanks':
         return R(this.choose('thanks',['You are most welcome, my friend. Helping you makes my day good too.','Anytime, my friend. I am glad I could help.','Dhonnobad for trusting me. I will stay beside you.','My pleasure. Your smile is enough thanks for me.']));
       case 'goodbye':
@@ -278,12 +306,8 @@
       case 'caregiver_summary': case 'notification':
         this.alerts.push('Family update queued');
         return R('Family update queued with your latest readings: '+this.vitalsText()+', screening '+(this.status()==='normal'?'normal':'needs attention')+'. This is a screening update, not a medical report.','FAMILY_UPDATE');
-      case 'dashboard':
-        return R('This dashboard shows your status cards, vitals simulator, alerts, medicine reminder and our chat. Faculty can change the vitals values and chat with me here.');
-      case 'sensor_limits':
-        return R('Our sensors are prototype grade, not clinical devices. MAX30102 gives heart rate and SpO2 estimate, and temperature may be skin temperature. Unusual values must always be rechecked properly.');
-      case 'next_steps':
-        return R('Next steps are real labelled data replacing simulated data, Raspberry Pi 5 voice hardware testing with microphone and speaker, and Mega to Pi 5 serial testing.');
+      case 'dashboard': case 'sensor_limits': case 'next_steps':
+        return R('I can help with your condition, medicine schedule, doctor appointment, allergies, emergency contact and family updates.');
       case 'general_care':
         return R('Small daily habits help: take medicine on time as the doctor said, drink water if allowed, rest well, and tell family early when something feels wrong. I will remind and stay with you.');
       case 'age_time_date':
@@ -310,11 +334,11 @@
     var answers = {
       food:'Food and water keep strength up. Please follow the diet your doctor advised. Shall I queue a family update asking for food or water?',
       doctor:'Your doctor knows your health best. I can queue a family update with your readings ('+this.vitalsText()+') before the visit. Shall I do that?',
-      cost:'Cost matters for families. Our prototype component estimate is documented in the project cost analysis, and the final price depends on real parts. Faculty can ask the team for the sheet.',
+      cost:'I do not have price information. I can help with condition, medicine, appointment and family updates instead.',
       speed:'Speed stays limited for safety. Emergency stop is first and obstacle check is second, so the chair must always be able to stop in time.',
       exercise:'Gentle movement as the doctor allows is good. Please do not stand or exercise alone if balance is weak. Family or a physiotherapist should guide it.',
       game:'Games bring joy. Watching cricket or football with family can lift the mood. Which team do you support, my friend?',
-      study:'Learning keeps the mind active. This wheelchair is a final-year capstone project by Group 2027.1.20 at AIUB, combining safe navigation and biomedical monitoring.',
+      study:'Learning keeps the mind active. Reading, conversation and gentle daily routine can help the day feel brighter.',
       general:this.choose('unknownGeneral',['That is a good question, my friend. I do not have a detailed answer for that yet, but I can help right now with your condition ('+this.vitalsText()+'), medicine reminder at '+this.medicine.time+', family update, or just talk with you. Which one would help?','I am still learning that topic. Meanwhile, shall I check your readings, remind your medicine, or keep you company with a story?','Let us take it step by step. Tell me a little more about what you mean, and I will answer as closely as I can.','I do not want to guess wrongly. Give me one more detail, or choose condition, medicine, family update, or talk.'])
     };
     if(topic==='food'||topic==='doctor') this.pending='family_update';

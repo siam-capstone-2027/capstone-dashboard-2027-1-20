@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: wheelchair-dashboard-backend
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOW_DEV_TOKENS
+        value: "0"
+      - key: API_TOKENS_JSON
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

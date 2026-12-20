@@ -1,0 +1,57 @@
+{
+  "simulated": true,
+  "real_patients": 0,
+  "seed": 20271220,
+  "counts": {
+    "patients": 200000,
+    "doctors": 2400,
+    "caregivers": 40000,
+    "relatives": 200000,
+    "medications": 390433
+  },
+  "age": {
+    "min": 5,
+    "max": 98,
+    "mean": 57.4,
+    "median": 58.0
+  },
+  "sex": {
+    "Male": 99693,
+    "Female": 98190,
+    "Other": 2117
+  },
+  "risk_level": {
+    "Moderate": 77851,
+    "Low": 108977,
+    "High": 13172
+  },
+  "conditions": {
+    "Hypertension": 41796,
+    "Type 2 diabetes": 34432,
+    "Osteoarthritis": 31724,
+    "Chronic pain": 24089,
+    "Vision impairment": 19316,
+    "Hearing impairment": 19295,
+    "Thyroid disorder": 19054,
+    "Asthma": 18592,
+    "Anemia": 16834,
+    "COPD": 15065,
+    "Post-surgical mobility limitation": 14682,
+    "Heart failure": 13470,
+    "Muscular weakness": 13181,
+    "Stroke recovery": 12876,
+    "Chronic kidney disease": 12697,
+    "Dementia screening follow-up": 12079,
+    "Parkinson disease": 8334,
+    "Epilepsy": 7530,
+    "Spinal cord injury": 4825,
+    "Cerebral palsy": 4383
+  },
+  "privacy": "Anonymized simulated names; example.invalid emails; masked phones.",
+  "clinical_limit": "Screening and workflow demo only; not diagnosis or prescription.",
+  "database_bytes": 148418560,
+  "database_sha256": "76efbddfaebd54982f4bbf13be757d3038ebae04c7ee8b7d469babc5fe6e59b9",
+  "compressed_file": "patients.sqlite3.gz",
+  "compressed_bytes": 30231288,
+  "compressed_sha256": "9c2d9b93ed8142ddcdcf4f6f0658f7851c8317ccb20aea86cd07cee824cf9a06"
+}

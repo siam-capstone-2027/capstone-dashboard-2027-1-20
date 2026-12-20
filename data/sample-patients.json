@@ -1,0 +1,603 @@
+{
+  "simulated": true,
+  "real_patients": 0,
+  "note": "Small deterministic sample only. Full 200000-patient dataset stays in backend SQLite and is queried by API.",
+  "counts": {
+    "patients": 200000,
+    "doctors": 2400,
+    "caregivers": 40000,
+    "relatives": 200000,
+    "medications": 390433
+  },
+  "integrity_check": "ok",
+  "patients": [
+    {
+      "id": 1,
+      "public_id": "PAT-000001",
+      "name": "Laila Chandra",
+      "age": 98,
+      "sex": "Male",
+      "blood_group": "B+",
+      "district": "Jashore",
+      "mobility": "Powered wheelchair",
+      "risk_level": "Moderate",
+      "doctor_id": 38,
+      "caregiver_id": 18,
+      "email": "patient000001@example.invalid",
+      "phone_masked": "+88013******55",
+      "emergency_note": "Keep wheelchair stopped during urgent alert",
+      "hr": 76,
+      "spo2": 96,
+      "temp_c": 36.9,
+      "battery": 43,
+      "motion_status": "Stationary",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T10:19:00+06:00",
+      "doctor_public_id": "DOC-00038",
+      "doctor_name": "Dr. Nazmul Ferdous",
+      "doctor_specialty": "Physical Medicine",
+      "caregiver_public_id": "CG-000018",
+      "caregiver_name": "Arman Roy",
+      "relative_public_id": "REL-000001",
+      "relative_name": "Jamal Malik",
+      "relative_relationship": "Grandson",
+      "conditions": [
+        "Parkinson disease"
+      ],
+      "allergies": [
+        "Shellfish"
+      ],
+      "medications": [
+        {
+          "medicine": "Levodopa combination",
+          "strength": "100/25 mg",
+          "purpose": "Parkinson symptoms",
+          "schedule": "08:00",
+          "schedule_label": "Morning",
+          "adherence_percent": 86,
+          "review_date": "2027-02-10"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 2,
+      "public_id": "PAT-000002",
+      "name": "Shirin Kabir",
+      "age": 54,
+      "sex": "Male",
+      "blood_group": "O+",
+      "district": "Rangpur",
+      "mobility": "Independent",
+      "risk_level": "Low",
+      "doctor_id": 75,
+      "caregiver_id": 35,
+      "email": "patient000002@example.invalid",
+      "phone_masked": "+88016******16",
+      "emergency_note": "Call caregiver first",
+      "hr": 64,
+      "spo2": 92,
+      "temp_c": 37.2,
+      "battery": 56,
+      "motion_status": "Stationary",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T02:00:00+06:00",
+      "doctor_public_id": "DOC-00075",
+      "doctor_name": "Dr. Salma Khan",
+      "doctor_specialty": "Diabetes and Endocrine",
+      "caregiver_public_id": "CG-000035",
+      "caregiver_name": "Rahima Chowdhury",
+      "relative_public_id": "REL-000002",
+      "relative_name": "Irene Rana",
+      "relative_relationship": "Mother",
+      "conditions": [
+        "Type 2 diabetes"
+      ],
+      "allergies": [
+        "Sulfa medicines"
+      ],
+      "medications": [
+        {
+          "medicine": "Gliclazide",
+          "strength": "80 mg",
+          "purpose": "Diabetes",
+          "schedule": "08:00,13:00,20:00",
+          "schedule_label": "Three times daily",
+          "adherence_percent": 86,
+          "review_date": "2027-04-18"
+        },
+        {
+          "medicine": "Metformin",
+          "strength": "500 mg",
+          "purpose": "Diabetes",
+          "schedule": "08:00,20:00",
+          "schedule_label": "Morning and night",
+          "adherence_percent": 82,
+          "review_date": "2027-03-04"
+        },
+        {
+          "medicine": "Levodopa combination",
+          "strength": "100/25 mg",
+          "purpose": "Parkinson symptoms",
+          "schedule": "08:00,13:00,20:00",
+          "schedule_label": "Three times daily",
+          "adherence_percent": 70,
+          "review_date": "2026-12-30"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 3,
+      "public_id": "PAT-000003",
+      "name": "Irene Mridha",
+      "age": 96,
+      "sex": "Male",
+      "blood_group": "AB+",
+      "district": "Jamalpur",
+      "mobility": "Powered wheelchair",
+      "risk_level": "Moderate",
+      "doctor_id": 112,
+      "caregiver_id": 52,
+      "email": "patient000003@example.invalid",
+      "phone_masked": "+88017******72",
+      "emergency_note": "Doctor review if alert repeats",
+      "hr": 62,
+      "spo2": 92,
+      "temp_c": 36.6,
+      "battery": 31,
+      "motion_status": "Stationary",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T22:34:00+06:00",
+      "doctor_public_id": "DOC-00112",
+      "doctor_name": "Dr. Mariam Sultana",
+      "doctor_specialty": "Cardiology",
+      "caregiver_public_id": "CG-000052",
+      "caregiver_name": "Parveen Mandal",
+      "relative_public_id": "REL-000003",
+      "relative_name": "Khaleda Ahmed",
+      "relative_relationship": "Spouse",
+      "conditions": [
+        "Type 2 diabetes"
+      ],
+      "allergies": [
+        "No known allergy"
+      ],
+      "medications": [
+        {
+          "medicine": "Metformin",
+          "strength": "500 mg",
+          "purpose": "Diabetes",
+          "schedule": "As directed",
+          "schedule_label": "As directed by doctor",
+          "adherence_percent": 89,
+          "review_date": "2027-02-23"
+        },
+        {
+          "medicine": "Gliclazide",
+          "strength": "80 mg",
+          "purpose": "Diabetes",
+          "schedule": "08:00,20:00",
+          "schedule_label": "Morning and night",
+          "adherence_percent": 81,
+          "review_date": "2027-06-16"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 1000,
+      "public_id": "PAT-001000",
+      "name": "Jabbar Alam",
+      "age": 51,
+      "sex": "Male",
+      "blood_group": "A+",
+      "district": "Dhaka",
+      "mobility": "Independent",
+      "risk_level": "Low",
+      "doctor_id": 1001,
+      "caregiver_id": 17001,
+      "email": "patient001000@example.invalid",
+      "phone_masked": "+88015******66",
+      "emergency_note": "Call caregiver first",
+      "hr": 85,
+      "spo2": 96,
+      "temp_c": 36.7,
+      "battery": 53,
+      "motion_status": "Moving forward",
+      "connection_status": "Connection Lost",
+      "vitals_recorded_at": "2026-12-20T15:04:00+06:00",
+      "doctor_public_id": "DOC-01001",
+      "doctor_name": "Dr. Anika Rasel",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-017001",
+      "caregiver_name": "Imran Mandal",
+      "relative_public_id": "REL-001000",
+      "relative_name": "Shahid Rajib",
+      "relative_relationship": "Mother",
+      "conditions": [
+        "COPD"
+      ],
+      "allergies": [
+        "No known allergy"
+      ],
+      "medications": [
+        {
+          "medicine": "Salbutamol inhaler",
+          "strength": "100 mcg",
+          "purpose": "Asthma relief",
+          "schedule": "08:00,13:00,20:00",
+          "schedule_label": "Three times daily",
+          "adherence_percent": 95,
+          "review_date": "2027-01-27"
+        },
+        {
+          "medicine": "Budesonide inhaler",
+          "strength": "200 mcg",
+          "purpose": "Asthma control",
+          "schedule": "As directed",
+          "schedule_label": "As directed by doctor",
+          "adherence_percent": 61,
+          "review_date": "2027-05-17"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 10000,
+      "public_id": "PAT-010000",
+      "name": "Rahim Rashid",
+      "age": 56,
+      "sex": "Male",
+      "blood_group": "A+",
+      "district": "Dhaka",
+      "mobility": "Manual wheelchair",
+      "risk_level": "Low",
+      "doctor_id": 401,
+      "caregiver_id": 10001,
+      "email": "patient010000@example.invalid",
+      "phone_masked": "+88017******27",
+      "emergency_note": "Keep wheelchair stopped during urgent alert",
+      "hr": 84,
+      "spo2": 95,
+      "temp_c": 36.6,
+      "battery": 58,
+      "motion_status": "Moving forward",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T06:05:00+06:00",
+      "doctor_public_id": "DOC-00401",
+      "doctor_name": "Dr. Aisha Das",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-010001",
+      "caregiver_name": "Rahman Mukherjee",
+      "relative_public_id": "REL-010000",
+      "relative_name": "Khaleda Hossain",
+      "relative_relationship": "Brother",
+      "conditions": [
+        "Chronic pain",
+        "Vision impairment"
+      ],
+      "allergies": [
+        "Peanuts"
+      ],
+      "medications": [
+        {
+          "medicine": "Pregabalin",
+          "strength": "75 mg",
+          "purpose": "Nerve pain",
+          "schedule": "20:00",
+          "schedule_label": "Night",
+          "adherence_percent": 94,
+          "review_date": "2027-03-10"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 50000,
+      "public_id": "PAT-050000",
+      "name": "Pavel Nuri",
+      "age": 62,
+      "sex": "Male",
+      "blood_group": "AB+",
+      "district": "Dhaka",
+      "mobility": "Powered wheelchair",
+      "risk_level": "High",
+      "doctor_id": 2001,
+      "caregiver_id": 10001,
+      "email": "patient050000@example.invalid",
+      "phone_masked": "+88016******16",
+      "emergency_note": "Doctor review if alert repeats",
+      "hr": 84,
+      "spo2": 92,
+      "temp_c": 37.0,
+      "battery": 49,
+      "motion_status": "Stationary",
+      "connection_status": "Connection Lost",
+      "vitals_recorded_at": "2026-12-20T02:29:00+06:00",
+      "doctor_public_id": "DOC-02001",
+      "doctor_name": "Dr. Karim Rahman",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-010001",
+      "caregiver_name": "Rahman Mukherjee",
+      "relative_public_id": "REL-050000",
+      "relative_name": "Siddiq Munshi",
+      "relative_relationship": "Granddaughter",
+      "conditions": [
+        "COPD",
+        "Heart failure",
+        "Chronic kidney disease",
+        "Chronic pain"
+      ],
+      "allergies": [
+        "No known allergy"
+      ],
+      "medications": [
+        {
+          "medicine": "Budesonide inhaler",
+          "strength": "200 mcg",
+          "purpose": "Asthma control",
+          "schedule": "20:00",
+          "schedule_label": "Night",
+          "adherence_percent": 65,
+          "review_date": "2027-01-15"
+        },
+        {
+          "medicine": "Furosemide",
+          "strength": "40 mg",
+          "purpose": "Fluid control",
+          "schedule": "08:00,13:00,20:00",
+          "schedule_label": "Three times daily",
+          "adherence_percent": 84,
+          "review_date": "2026-12-31"
+        },
+        {
+          "medicine": "Losartan",
+          "strength": "50 mg",
+          "purpose": "Blood pressure",
+          "schedule": "08:00",
+          "schedule_label": "Morning",
+          "adherence_percent": 88,
+          "review_date": "2027-04-23"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 100000,
+      "public_id": "PAT-100000",
+      "name": "Farid Rakib",
+      "age": 68,
+      "sex": "Male",
+      "blood_group": "O+",
+      "district": "Dhaka",
+      "mobility": "Walking aid",
+      "risk_level": "Low",
+      "doctor_id": 1601,
+      "caregiver_id": 20001,
+      "email": "patient100000@example.invalid",
+      "phone_masked": "+88018******66",
+      "emergency_note": "Family update only when requested",
+      "hr": 88,
+      "spo2": 94,
+      "temp_c": 36.2,
+      "battery": 54,
+      "motion_status": "Moving forward",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T03:58:00+06:00",
+      "doctor_public_id": "DOC-01601",
+      "doctor_name": "Dr. Rony Nur",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-020001",
+      "caregiver_name": "Jabbar Rashed",
+      "relative_public_id": "REL-100000",
+      "relative_name": "Samir Naha",
+      "relative_relationship": "Granddaughter",
+      "conditions": [
+        "COPD",
+        "Chronic kidney disease"
+      ],
+      "allergies": [
+        "Latex"
+      ],
+      "medications": [
+        {
+          "medicine": "Furosemide",
+          "strength": "40 mg",
+          "purpose": "Fluid control",
+          "schedule": "13:00",
+          "schedule_label": "Midday",
+          "adherence_percent": 94,
+          "review_date": "2027-03-15"
+        },
+        {
+          "medicine": "Budesonide inhaler",
+          "strength": "200 mcg",
+          "purpose": "Asthma control",
+          "schedule": "08:00",
+          "schedule_label": "Morning",
+          "adherence_percent": 75,
+          "review_date": "2027-02-18"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 150000,
+      "public_id": "PAT-150000",
+      "name": "Sima Rahman",
+      "age": 53,
+      "sex": "Female",
+      "blood_group": "A+",
+      "district": "Dhaka",
+      "mobility": "Independent",
+      "risk_level": "Moderate",
+      "doctor_id": 1201,
+      "caregiver_id": 30001,
+      "email": "patient150000@example.invalid",
+      "phone_masked": "+88013******86",
+      "emergency_note": "Call relative first",
+      "hr": 89,
+      "spo2": 95,
+      "temp_c": 37.4,
+      "battery": 32,
+      "motion_status": "Moving forward",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T13:50:00+06:00",
+      "doctor_public_id": "DOC-01201",
+      "doctor_name": "Dr. Sohail Jahan",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-030001",
+      "caregiver_name": "Nilufa Nath",
+      "relative_public_id": "REL-150000",
+      "relative_name": "Khaleda Noor",
+      "relative_relationship": "Nephew",
+      "conditions": [
+        "Thyroid disorder",
+        "Epilepsy",
+        "Hearing impairment"
+      ],
+      "allergies": [
+        "No known allergy"
+      ],
+      "medications": [
+        {
+          "medicine": "Levothyroxine",
+          "strength": "50 mcg",
+          "purpose": "Thyroid",
+          "schedule": "13:00",
+          "schedule_label": "Midday",
+          "adherence_percent": 75,
+          "review_date": "2026-12-29"
+        },
+        {
+          "medicine": "Pregabalin",
+          "strength": "75 mg",
+          "purpose": "Nerve pain",
+          "schedule": "20:00",
+          "schedule_label": "Night",
+          "adherence_percent": 56,
+          "review_date": "2027-03-10"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 199999,
+      "public_id": "PAT-199999",
+      "name": "Ayesha Rana",
+      "age": 64,
+      "sex": "Male",
+      "blood_group": "B-",
+      "district": "Mymensingh",
+      "mobility": "Independent",
+      "risk_level": "Low",
+      "doctor_id": 764,
+      "caregiver_id": 39984,
+      "email": "patient199999@example.invalid",
+      "phone_masked": "+88016******70",
+      "emergency_note": "Family update only when requested",
+      "hr": 82,
+      "spo2": 94,
+      "temp_c": 36.3,
+      "battery": 60,
+      "motion_status": "Stationary",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T20:55:00+06:00",
+      "doctor_public_id": "DOC-00764",
+      "doctor_name": "Dr. Halima Chandra",
+      "doctor_specialty": "Orthopedics",
+      "caregiver_public_id": "CG-039984",
+      "caregiver_name": "Rafiq Saha",
+      "relative_public_id": "REL-199999",
+      "relative_name": "Nadia Gazi",
+      "relative_relationship": "Granddaughter",
+      "conditions": [
+        "Thyroid disorder"
+      ],
+      "allergies": [
+        "Peanuts"
+      ],
+      "medications": [
+        {
+          "medicine": "Levothyroxine",
+          "strength": "50 mcg",
+          "purpose": "Thyroid",
+          "schedule": "08:00,20:00",
+          "schedule_label": "Morning and night",
+          "adherence_percent": 69,
+          "review_date": "2027-01-13"
+        },
+        {
+          "medicine": "Pregabalin",
+          "strength": "75 mg",
+          "purpose": "Nerve pain",
+          "schedule": "20:00",
+          "schedule_label": "Night",
+          "adherence_percent": 57,
+          "review_date": "2027-02-23"
+        },
+        {
+          "medicine": "Levodopa combination",
+          "strength": "100/25 mg",
+          "purpose": "Parkinson symptoms",
+          "schedule": "13:00",
+          "schedule_label": "Midday",
+          "adherence_percent": 66,
+          "review_date": "2027-06-16"
+        }
+      ],
+      "simulated": true
+    },
+    {
+      "id": 200000,
+      "public_id": "PAT-200000",
+      "name": "Bilal Rashid",
+      "age": 70,
+      "sex": "Male",
+      "blood_group": "AB+",
+      "district": "Dhaka",
+      "mobility": "Walking aid",
+      "risk_level": "Low",
+      "doctor_id": 801,
+      "caregiver_id": 1,
+      "email": "patient200000@example.invalid",
+      "phone_masked": "+88017******75",
+      "emergency_note": "Doctor review if alert repeats",
+      "hr": 84,
+      "spo2": 96,
+      "temp_c": 36.8,
+      "battery": 88,
+      "motion_status": "Turning left",
+      "connection_status": "Live Connection",
+      "vitals_recorded_at": "2026-12-20T00:02:00+06:00",
+      "doctor_public_id": "DOC-00801",
+      "doctor_name": "Dr. Arif Molla",
+      "doctor_specialty": "General Medicine",
+      "caregiver_public_id": "CG-000001",
+      "caregiver_name": "Dalia Sinha",
+      "relative_public_id": "REL-200000",
+      "relative_name": "Raju Murmu",
+      "relative_relationship": "Father",
+      "conditions": [
+        "Chronic pain",
+        "Hearing impairment"
+      ],
+      "allergies": [
+        "No known allergy"
+      ],
+      "medications": [
+        {
+          "medicine": "Paracetamol",
+          "strength": "500 mg",
+          "purpose": "Pain or fever",
+          "schedule": "13:00",
+          "schedule_label": "Midday",
+          "adherence_percent": 89,
+          "review_date": "2027-05-16"
+        }
+      ],
+      "simulated": true
+    }
+  ]
+}

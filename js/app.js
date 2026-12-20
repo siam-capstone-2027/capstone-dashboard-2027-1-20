@@ -65,7 +65,7 @@
   document.getElementById('presetAttention').addEventListener('click',function(){ preset(125,88,38.6); });
   document.getElementById('presetFever').addEventListener('click',function(){ preset(76,98,39); });
 
-  var GREETING='Hello, my friend. I am your wheelchair companion. Dataset is simulated at this stage. Ask me about your condition, medicine time, or just talk with me. How is your day going so far?';
+  var GREETING='Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?';
   var STORE_KEY='wheelchairCompanionChats.v1';
   var chats=[]; var activeChatId=null;
   var chatHistoryEl=document.getElementById('chatHistory');
@@ -212,7 +212,7 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
-  document.addEventListener('dashboard-context',function(e){companion.setContext(e.detail);});
-  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision==='SYSTEM NORMAL'){companion.alerts=[];renderAlerts();}else if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
+  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,motion:e.detail.motion,profile:e.detail.profile});});
+  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
   update(false);
 })();

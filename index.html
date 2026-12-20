@@ -5,28 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
 <meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with companion AI chat. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261220e">
+<link rel="stylesheet" href="css/styles.css?v=20261220f">
 </head>
 <body>
 <header class="topbar">
   <div>
-    <h1>Autonomous Wheelchair Dashboard</h1>
-    <p class="subtitle">Safe Navigation and Remote Biomedical Monitoring · AIUB Capstone Group 2027.1.20</p>
+    <h1 data-i18n="title">Autonomous Wheelchair Dashboard</h1>
+    <p class="subtitle"><span data-i18n="subtitle">Safe Navigation and Remote Biomedical Monitoring</span> · AIUB Capstone Group 2027.1.20</p>
   </div>
+  <div class="header-actions"><button id="langToggle" type="button" class="toggle-btn">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn">Dark</button></div>
   <div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></div>
 </header>
 
 <main class="layout">
   <section class="column">
     <div class="cards">
-      <article class="card"><h2>Heart Rate</h2><p class="value"><span id="hrValue">75</span> <small>BPM</small></p><p class="range">Screening 60–100</p></article>
+      <article class="card"><h2 data-i18n="heart">Heart Rate</h2><p class="value"><span id="hrValue">75</span> <small>BPM</small></p><p class="range">Screening 60–100</p></article>
       <article class="card"><h2>SpO2</h2><p class="value"><span id="spo2Value">97</span> <small>%</small></p><p class="range">Screening 90–100</p></article>
-      <article class="card"><h2>Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
-      <article class="card"><h2>Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
+      <article class="card"><h2 data-i18n="temp">Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
+      <article class="card"><h2 data-i18n="battery">Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
     </div>
 
     <article class="panel access-panel">
-      <h2>Access and Live Link</h2>
+      <h2 data-i18n="access">Access and Live Link</h2>
       <p id="roleSummary" class="muted"></p>
       <div class="access-grid">
         <label>User type <select id="roleSelect"><option value="doctor">Doctor</option><option value="patient">Patient</option><option value="caregiver">Caregiver</option><option value="relative">Relative / Family</option></select></label>
@@ -41,12 +42,21 @@
       </div>
       <p class="muted small">Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.</p>
     </article>
+    <article class="panel care-panel">
+      <h2 data-i18n="careProfile">Patient Care Profile</h2>
+      <p class="muted small" data-i18n="simulated">Simulated care data — screening only, not diagnosis.</p>
+      <div class="care-grid">
+        <section><h3 data-i18n="patient">Patient</h3><div id="carePatient"></div></section>
+        <section><h3 data-i18n="doctor">Doctor</h3><div id="careDoctor"></div></section>
+        <section><h3 data-i18n="medication">Medication Schedule</h3><div id="careMeds"></div></section>
+      </div>
+    </article>
     <article class="panel simulation-panel">
       <h2>Live Simulation + Dashboard</h2>
       <p class="muted">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
       <canvas id="simCanvas" width="660" height="300" aria-label="Wheelchair corridor simulation"></canvas>
       <p><strong id="simDecision">SYSTEM NORMAL</strong> · <span id="simDetail">Simulation and dashboard are synchronized.</span></p>
-      <p class="muted" id="simConnection"></p>
+      <p class="muted" id="simTelemetry"></p>
       <div class="btn-row">
         <button type="button" data-sim-preset="normal">Normal</button>
         <button type="button" data-sim-preset="fever">Fever</button>
@@ -76,7 +86,7 @@
     </article>
 
     <article class="panel status-panel">
-      <h2>System Status</h2>
+      <h2 data-i18n="systemStatus">System Status</h2>
       <p id="statusBadge" class="status normal">SYSTEM NORMAL</p>
       <p id="statusDetail" class="muted">Screening result normal. Screening only, not diagnosis.</p>
       <div class="safety-row">
@@ -102,12 +112,12 @@
 
     <div class="two-col">
       <article class="panel">
-        <h2>Medicine Reminder</h2>
+        <h2 data-i18n="medicineReminder">Medicine Reminder</h2>
         <p class="medicine" id="medicineText">Medicine A · 08:00</p>
         <p class="muted">Saved name and time only. No dose change.</p>
       </article>
       <article class="panel">
-        <h2>Alerts</h2>
+        <h2 data-i18n="alerts">Alerts</h2>
         <ul id="alertsList" class="alerts"><li class="muted">No alerts yet.</li></ul>
       </article>
     </div>
@@ -126,7 +136,7 @@
   <section class="column chat-column" id="chatColumn" aria-hidden="true">
     <article class="panel chat-panel">
       <div class="chat-head">
-        <h2>Companion AI Chat</h2>
+        <h2 data-i18n="companion">Companion AI Chat</h2>
         <button id="newChatBtn" type="button">+ New chat</button>
       </div>
       <p class="muted">Chat in English, Bangla or Roman Bangla. Try the buttons or type your own question.</p>
@@ -147,7 +157,7 @@
       <div id="chatLog" class="chat-log" aria-live="polite"></div>
       <form id="chatForm" class="chat-form">
         <input id="chatInput" type="text" placeholder="Ask the companion anything related..." autocomplete="off">
-        <button type="submit">Send</button>
+        <button type="submit" data-i18n="send">Send</button>
       </form>
     </article>
   </section>
@@ -158,10 +168,10 @@
   <p>Group 2027.1.20 · Simulated data demo for faculty review · Screening only, not diagnosis · Emergency stop first, obstacle second</p>
 </footer>
 
-<script src="js/phrases.js?v=20261220e"></script>
-<script src="js/companion.js?v=20261220e"></script>
-<script src="js/app.js?v=20261220e"></script>
-<script src="js/simulation.js?v=20261220e"></script>
-<script src="js/access.js?v=20261220e"></script>
+<script src="js/phrases.js?v=20261220f"></script>
+<script src="js/companion.js?v=20261220f"></script>
+<script src="js/app.js?v=20261220f"></script>
+<script src="js/simulation.js?v=20261220f"></script>
+<script src="js/access.js?v=20261220f"></script>
 </body>
 </html>
