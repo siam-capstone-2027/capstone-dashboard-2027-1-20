@@ -16,7 +16,7 @@ window.dashboardContext=ctx;
 function el(id){return document.getElementById(id)}
 function stamp(){ctx.lastUpdate=new Date();el('linkUpdated').textContent='Updated '+ctx.lastUpdate.toLocaleTimeString();}
 function render(){
- el('linkStatus').textContent=ctx.connected?'Telemetry Live':'Telemetry Offline';
+ el('linkStatus').textContent=ctx.connected?'Live Connection':'Connection Lost';
  el('linkStatus').className='link-status '+(ctx.connected?'live':'offline');
  el('linkSource').textContent=ctx.source+(ctx.connected?' connected':' disconnected');
  el('motionStatus').textContent=ctx.motion;

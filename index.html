@@ -13,7 +13,7 @@
     <h1>Autonomous Wheelchair Dashboard</h1>
     <p class="subtitle">Safe Navigation and Remote Biomedical Monitoring · AIUB Capstone Group 2027.1.20</p>
   </div>
-  <div class="link-box"><span id="linkStatus" class="link-status live">Telemetry Live</span><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></div>
+  <div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></div>
 </header>
 
 <main class="layout">
@@ -39,14 +39,14 @@
         <button id="connectBridge" type="button">Connect</button>
         <button id="disconnectBridge" type="button">Disconnect</button>
       </div>
-      <p class="muted small">Proteus and hardware become Telemetry Live only after their bridge sends real messages. No bridge means Telemetry Offline.</p>
+      <p class="muted small">Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.</p>
     </article>
     <article class="panel simulation-panel">
       <h2>Live Simulation + Dashboard</h2>
       <p class="muted">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
       <canvas id="simCanvas" width="660" height="300" aria-label="Wheelchair corridor simulation"></canvas>
       <p><strong id="simDecision">SYSTEM NORMAL</strong> · <span id="simDetail">Simulation and dashboard are synchronized.</span></p>
-      <p class="muted" id="simTelemetry"></p>
+      <p class="muted" id="simConnection"></p>
       <div class="btn-row">
         <button type="button" data-sim-preset="normal">Normal</button>
         <button type="button" data-sim-preset="fever">Fever</button>
