@@ -15,12 +15,13 @@ function decision(){
  if(temp<35||temp>38)return[temp<35?'TEMP LOW':'TEMP HIGH','Recheck temperature and ask how patient feels.'+(state.medicine?' Medicine reminder remains queued as secondary alert.':'')];
  if(hr<60||hr>100)return['HEART RATE ATTENTION','Rest and recheck the reading.'];
  if(+el('batteryRange').value<20)return['BATTERY LOW','Charge before travel. Movement speed should stay limited.'+(state.medicine?' Medicine reminder remains queued.':'')];
- if(state.medicine)return['MEDICINE REMINDER','Medicine A reminder is due. No dose change.'];
+ if(state.medicine)return['MEDICINE REMINDER','Saved medicine reminder is due. No dose change.'];
  return['SYSTEM NORMAL','Simulation and dashboard are synchronized.'];
 }
 function publish(){
  var d=decision();
- window.simulationState={scenario:state.scenario,decision:d[0],detail:d[1],chair:{x:chair.x,y:chair.y,heading:chair.heading,pulses:chair.pulses},flags:Object.assign({},state)};
+ var motion=d[0]==='EMERGENCY STOP'?'Emergency stopped':d[0]==='OBSTACLE STOP'?'Stopped — obstacle ahead':d[0]==='FALL-LIKE MOTION'?'Stopped — fall-like motion':d[0]==='ESP32 FALLBACK'?'Stopped — fallback active':(window.__lastMotion||'Stationary');
+ window.simulationState={scenario:state.scenario,decision:d[0],detail:d[1],motion:motion,chair:{x:chair.x,y:chair.y,heading:chair.heading,pulses:chair.pulses},flags:Object.assign({},state)};
  el('simDecision').textContent=d[0]; el('simDetail').textContent=d[1];
  el('simTelemetry').textContent='Heading '+chair.heading+'° · Hall pulses '+chair.pulses+' · HR '+el('hrRange').value+' · SpO2 '+el('spo2Range').value+'% · Temp '+Number(el('tempRange').value).toFixed(1)+'°C';
  document.dispatchEvent(new CustomEvent('simulation-state',{detail:window.simulationState}));
@@ -62,13 +63,15 @@ function preset(name){
  syncToggles();publish();
 }
 function syncToggles(){el('simObstacle').checked=state.obstacle;el('simEstop').checked=state.estop;el('simFall').checked=state.fall;el('simFallback').checked=state.fallback;el('simMedicine').checked=state.medicine}
-document.querySelectorAll('[data-sim-preset]').forEach(function(b){b.addEventListener('click',function(){preset(b.getAttribute('data-sim-preset'))})});
+document.querySelectorAll('[data-sim-preset]').forEach(function(b){b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){document.querySelectorAll('[data-sim-preset]').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});preset(b.getAttribute('data-sim-preset'))})});
 [['simObstacle','obstacle'],['simEstop','estop'],['simFall','fall'],['simFallback','fallback'],['simMedicine','medicine']].forEach(function(pair){el(pair[0]).addEventListener('change',function(){if(pair[1]==='estop'&&state.estop&&!this.checked){this.checked=true;publish();return}state[pair[1]]=this.checked;state.scenario='manual';publish()})});
-el('simForward').addEventListener('click',function(){var d=decision()[0];if(['EMERGENCY STOP','OBSTACLE STOP','FALL-LIKE MOTION','ESP32 FALLBACK'].indexOf(d)>-1){publish();return}chair.x=Math.max(55,Math.min(600,chair.x+Math.cos(chair.heading*Math.PI/180)*24));chair.y=Math.max(55,Math.min(245,chair.y+Math.sin(chair.heading*Math.PI/180)*24));chair.pulses+=22;publish()});
-el('simLeft').addEventListener('click',function(){chair.heading=(chair.heading-15+360)%360;publish()});
-el('simRight').addEventListener('click',function(){chair.heading=(chair.heading+15)%360;publish()});
-el('simReset').addEventListener('click',function(){chair={x:90,y:150,heading:0,pulses:0};state.estop=false;preset('reset');preset('normal')});
+el('simForward').addEventListener('click',function(){window.__lastMotion='Moving forward';var d=decision()[0];if(['EMERGENCY STOP','OBSTACLE STOP','FALL-LIKE MOTION','ESP32 FALLBACK'].indexOf(d)>-1){publish();return}chair.x=Math.max(55,Math.min(600,chair.x+Math.cos(chair.heading*Math.PI/180)*24));chair.y=Math.max(55,Math.min(245,chair.y+Math.sin(chair.heading*Math.PI/180)*24));chair.pulses+=22;publish()});
+el('simLeft').addEventListener('click',function(){window.__lastMotion='Turning left';chair.heading=(chair.heading-15+360)%360;publish()});
+el('simRight').addEventListener('click',function(){window.__lastMotion='Turning right';chair.heading=(chair.heading+15)%360;publish()});
+el('simReset').addEventListener('click',function(){window.__lastMotion='Stationary';chair={x:90,y:150,heading:0,pulses:0};state.estop=false;preset('reset');preset('normal')});
 ['hrRange','spo2Range','tempRange','batteryRange'].forEach(function(id){el(id).addEventListener('input',function(){publish()})});
 window.runSimulationPreset=preset;
+window.refreshSimulation=publish;
+window.simulationFlags=function(){return Object.assign({},state);};
 publish();
 })();

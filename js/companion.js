@@ -5,9 +5,14 @@
   'use strict';
   var TYPO = { medcine:'medicine', batery:'battery', oxigen:'oxygen', conditon:'condition',
     oshud:'oshudh', osudh:'oshudh', tablt:'tablet', hert:'heart', temprature:'temperature',
-    amblance:'ambulance', emargency:'emergency', halp:'help', plese:'please', kemon:'kemon' };
+    amblance:'ambulance', emargency:'emergency', halp:'help', plese:'please', kemon:'kemon', docter:'doctor', appoinment:'appointment', appointmnt:'appointment', alergi:'allergy', allergie:'allergy', medecine:'medicine', medicne:'medicine', schedul:'schedule', condtion:'condition', relitive:'relative', caregivr:'caregiver', emergancy:'emergency', contct:'contact', profle:'profile' };
+  var SYNONYMS={meds:'medicine',medication:'medicine',medications:'medicine',tablet:'medicine',tablets:'medicine',pill:'medicine',pills:'medicine',prescription:'medicine',doc:'doctor',physician:'doctor',specialist:'doctor',appt:'appointment',visit:'appointment',checkup:'appointment',followup:'appointment',relative:'family',relatives:'family',caregiver:'caregiver',carer:'caregiver',pulse:'heart rate',heartbeat:'heart rate',oxygen:'spo2',saturation:'spo2',fever:'temperature',temp:'temperature',bp:'blood pressure',schedule:'schedule',timing:'time',timings:'time',when:'when',who:'who',allergic:'allergy',allergies:'allergy'};
+  var CARE_WORDS=['medicine','doctor','appointment','allergy','caregiver','family','condition','temperature','oxygen','spo2','emergency','contact','profile','blood','schedule','reminder','hospital','ambulance','breathing','pain','hungry','thirsty','toilet','battery','movement','stopped','moving','sleep','better','water','diet','exercise'];
+  function editDistance(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++)d[i]=[i];for(j=0;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+  var fuzzyCache={};function fuzzyWord(w){if(fuzzyCache[w])return fuzzyCache[w];if(w.length<5||CARE_WORDS.indexOf(w)>-1)return fuzzyCache[w]=w;var best=null,bestD=3;CARE_WORDS.forEach(function(c){if(c[0]!==w[0])return;var d=editDistance(w,c);if(d<bestD){bestD=d;best=c;}});return fuzzyCache[w]=(bestD<=2?best:w);}
   function norm(s){ return String(s||'').toLowerCase().replace(/[?!.,;:'"()]/g,' ')
-    .replace(/\s+/g,' ').trim().split(' ').map(function(w){return TYPO[w]||w;}).join(' '); }
+    .replace(/\s+/g,' ').trim().split(' ').map(function(w){w=TYPO[w]||w;w=SYNONYMS[w]||w;return fuzzyWord(w);}).join(' ')
+    .replace(/follow up/g,'appointment').replace(/blood group/g,'blood group'); }
   function has(t, list){ return list.some(function(k){ return t.indexOf(k) !== -1; }); }
   function isBangla(t){ return /[\u0980-\u09FF]/.test(t); }
   function isRomanBn(t){ return has(t,['kemon','ami','amar','oshudh','bolo','jabo','lagche','korche','ache','khobor','dhonnobad','thamo','bachao','shonao','khobor','bhalo','valo','na ','ki ']); }
@@ -55,16 +60,39 @@
     this.pending = null; this.name = null; this.likes = [];
     this.lang = 'en'; this.turn = 0; this.lastTopic = null;
     this.vitals = { hr:75, spo2:97, temp:36.5 };
-    this.medicine = { name:'Medicine A', time:'08:00' };
-    this.alerts = []; this.variantCursor={}; this.lastReply=''; this.repeatCounts={};
+    this.medicine = { name:'Amlodipine 5 mg', time:'08:00' }; this.lastCareTopic=null; this.lastCareEntity=null;
+    this.alerts = []; this.variantCursor={}; this.variantBags={}; this.lastReply=''; this.repeatCounts={}; this.replyHistory={}; this.frameCursor=0; this.replyLang='en';
   }
   Companion.prototype.choose=function(key, variants){
-    var start=this.variantCursor[key]||0;
-    for(var i=0;i<variants.length;i++){
-      var idx=(start+i)%variants.length;
-      if(variants[idx]!==this.lastReply || variants.length===1){ this.variantCursor[key]=idx+1; return variants[idx]; }
+    if(!variants.length)return '';
+    var bag=this.variantBags[key];
+    if(!bag||!bag.length){
+      bag=variants.map(function(_,i){return i;});
+      // Keep the clearest first answer first, then randomize every later cycle.
+      for(var i=bag.length-1;i>1;i--){var j=1+Math.floor(Math.random()*i);var tmp=bag[i];bag[i]=bag[j];bag[j]=tmp;}
+      if(variants[bag[0]]===this.lastReply&&bag.length>1){bag.push(bag.shift());}
+      this.variantBags[key]=bag;
     }
-    return variants[0];
+    var idx=bag.shift();
+    if(variants[idx]===this.lastReply&&bag.length){bag.push(idx);idx=bag.shift();}
+    return variants[idx];
+  };
+  Companion.prototype.frameReply=function(text,lang,repeatKey){
+    var frames={
+      en:[['Of course, my friend. ',' I am right beside you.'],['Let me say it warmly and clearly. ',' We will take this one step at a time.'],['I hear you. ',' Your comfort matters to me.'],['Yes, let us check together. ',' Tell me if you need anything else.'],['I am listening carefully. ',' You do not have to face this alone.'],['With care, here it is. ',' I will stay with you.'],['Thank you for asking me again. ',' I want you to feel sure and calm.'],['Let us make this easy. ',' I am here for you.'],['Gently, my friend. ',' We can go slowly.'],['I understand. ',' Your wellbeing comes first.'],['Here is the same care information, said another way. ',' Please tell me how you feel.'],['I have you, my friend. ',' Nothing about your care is a burden.']],
+      bn:[['অবশ্যই, বন্ধু। ',' আমি আপনার পাশেই আছি।'],['যত্ন নিয়ে পরিষ্কার করে বলছি। ',' আমরা ধীরে ধীরে এগোবো।'],['আমি শুনছি। ',' আপনার আরাম আমার কাছে গুরুত্বপূর্ণ।'],['হ্যাঁ, একসঙ্গে দেখি। ',' আর কিছু লাগলে বলবেন।'],['মন দিয়ে শুনছি। ',' আপনাকে একা থাকতে হবে না।'],['যত্নের সঙ্গে বলছি। ',' আমি পাশে থাকবো।'],['আবার জিজ্ঞাসা করার জন্য ধন্যবাদ। ',' আপনি নিশ্চিন্ত থাকুন।'],['সহজ করে বলি। ',' আমি আপনার জন্য আছি।'],['ধীরে, বন্ধু। ',' আমরা আস্তে এগোতে পারি।'],['আমি বুঝতে পারছি। ',' আপনার সুস্থতাই আগে।'],['একই যত্নের তথ্য অন্যভাবে বলছি। ',' এখন কেমন লাগছে বলবেন।'],['আমি আছি, বন্ধু। ',' আপনার যত্ন কখনো বোঝা নয়।']],
+      rbn:[['Obosshoi, bondhu. ',' Ami apnar pashei achi.'],['Jotno niye porishkar kore bolchi. ',' Amra dhire dhire egobo.'],['Ami shunchi. ',' Apnar aram amar kache guruttopurno.'],['Ha, eksonge dekhi. ',' Ar kichu lagle bolben.'],['Mon diye shunchi. ',' Apnake eka thakte hobe na.'],['Jotner songe bolchi. ',' Ami pashe thakbo.'],['Abar jiggesh korar jonno dhonnobad. ',' Apni nishchinto thakun.'],['Sohoj kore boli. ',' Ami apnar jonno achi.'],['Dhire, bondhu. ',' Amra aste egote pari.'],['Ami bujhte parchi. ',' Apnar susthotai age.'],['Eki jotner tottho onnobhabe bolchi. ',' Ekhon kemon lagche bolben.'],['Ami achi, bondhu. ',' Apnar jotno kokhono bojha noy.']]
+    };
+    var list=frames[lang]||frames.en;
+    var seen=this.replyHistory[repeatKey]||(this.replyHistory[repeatKey]={});
+    for(var attempt=0;attempt<144;attempt++){
+      var n=this.frameCursor++;
+      var pair=list[n%list.length];
+      var suffix=list[Math.floor(n/list.length)%list.length][1];
+      var out=pair[0]+text+suffix;
+      if(!seen[out]&&out!==this.lastReply){seen[out]=1;return out;}
+    }
+    return text+' I am still here with you.';
   };
   Companion.prototype.setVitals = function(v){ this.vitals = v; };
   Companion.prototype.status = function(){
@@ -90,23 +118,51 @@
     if(any(['code','coding','hardware','simulation','simulator','proteus','owner','source','project','sensor','mega','esp32','raspberry','arduino','dataset','training data','who built','who made','developer','architecture','circuit','wiring','library','github','backend','server','database','api','algorithm','model accuracy','capstone','university project','faculty','supervisor','defense','component','bom','cost analysis'])){
       return 'I only help with patient care, readings, medicine reminders, appointments and family updates. I do not have technical or ownership information. Shall I check the patient condition or medicine schedule instead?';
     }
-    if(any(['my doctor','doctor name','who is the doctor','treating doctor','specialist','ডাক্তার কে','doctor ke'])){
+    if(any(['caregiver','carer','who helps','যত্নকারী'])){
+      this.lastCareTopic='caregiver';
+      return p.caregiver ? 'The caregiver is '+p.caregiver.name+(p.caregiver.relation?' ('+p.caregiver.relation+')':'')+'. Emergency contact is '+(p.emergencyContact?p.emergencyContact.name+' ('+p.emergencyContact.relation+')':'not provided')+'.' : 'No caregiver information has been provided to me yet.';
+    }
+    if(any(['my doctor','doctor name','who is the doctor','treating doctor','specialist','ডাক্তার কে','doctor ke','doctor who','which doctor'])){ this.lastCareTopic='doctor';
       return p.doctor ? 'The treating doctor is '+p.doctor.name+', '+p.doctor.specialty+'. Next appointment: '+(p.nextAppointment||'not scheduled')+'.' : 'No doctor information has been provided to me yet.';
     }
-    if(any(['all medicine','all medication','medicine list','medication schedule','medication list','all medication','medication list','what medicines','which medicines','oshudh list','ওষুধের তালিকা'])){
-      return p.medications&&p.medications.length ? 'Saved medicines for '+(p.name||'this patient')+': '+p.medications.map(function(m){return m.name+' at '+m.time+' ('+m.instruction+')';}).join('; ')+'. I cannot change any dose.' : 'No medication list has been provided to me yet.';
+    if(any(['all medicine','all medication','medicine list','medication list','medication schedule','medicine schedule','what medicines','which medicines','oshudh list','ওষুধের তালিকা'])){
+      this.lastCareTopic='medicine'; return p.medications&&p.medications.length ? 'Saved medicines for '+(p.name||'this patient')+': '+p.medications.map(function(m){return m.name+' at '+m.time+' ('+m.instruction+')';}).join('; ')+'. I cannot change any dose.' : 'No medication list has been provided to me yet.';
     }
     if(any(['allergy','allergies','allergic','অ্যালার্জি'])){
-      return p.allergies&&p.allergies.length ? 'Saved allergy note: '+p.allergies.join(', ')+'. Please confirm this with the doctor before any new medicine.' : 'No allergy information has been provided to me yet.';
+      this.lastCareTopic='allergy'; return p.allergies&&p.allergies.length ? 'Saved allergy note: '+p.allergies.join(', ')+'. Please confirm this with the doctor before any new medicine.' : 'No allergy information has been provided to me yet.';
     }
     if(any(['appointment','next visit','checkup date','doctor visit','সাক্ষাৎ'])){
-      return p.nextAppointment ? 'Next appointment is '+p.nextAppointment+' with '+(p.doctor?p.doctor.name:'the doctor')+'.' : 'No appointment has been provided to me yet.';
+      this.lastCareTopic='appointment'; return p.nextAppointment ? 'Next appointment is '+p.nextAppointment+' with '+(p.doctor?p.doctor.name:'the doctor')+'.' : 'No appointment has been provided to me yet.';
     }
     if(any(['emergency contact','family contact','caregiver name','relative name','জরুরি যোগাযোগ'])){
-      return p.emergencyContact ? 'Emergency contact is '+p.emergencyContact.name+' ('+p.emergencyContact.relation+'). I can queue an update for them when asked.' : 'No emergency contact has been provided to me yet.';
+      this.lastCareTopic='contact'; return p.emergencyContact ? 'Emergency contact is '+p.emergencyContact.name+' ('+p.emergencyContact.relation+'). I can queue an update for them when asked.' : 'No emergency contact has been provided to me yet.';
     }
     if(any(['patient profile','patient information','patient info','who is the patient','patient name','blood group','age of patient','medical history','condition history','রোগীর তথ্য'])){
-      return p.name ? p.name+', age '+p.age+', blood group '+p.bloodGroup+'. Care note: '+p.careNote+' Doctor: '+(p.doctor?p.doctor.name:'not provided')+'.' : 'No patient profile has been provided to me yet.';
+      this.lastCareTopic='profile'; return p.name ? p.name+', age '+p.age+', blood group '+p.bloodGroup+'. Care note: '+p.careNote+' Doctor: '+(p.doctor?p.doctor.name:'not provided')+'.' : 'No patient profile has been provided to me yet.';
+    }
+    if(any(['next medicine','next dose','upcoming medicine','porer oshudh','পরের ওষুধ'])){
+      this.lastCareTopic='medicine';return p.medications&&p.medications.length?'The next saved medicine is '+p.medications[0].name+' at '+p.medications[0].time+' ('+p.medications[0].instruction+'). I will remind you at the saved time.':'No next medicine has been provided to me yet.';
+    }
+    if(any(['doctor specialty','specialty of doctor','what type of doctor'])){
+      this.lastCareTopic='doctor';return p.doctor?p.doctor.name+' is recorded under '+p.doctor.specialty+'. Next appointment is '+(p.nextAppointment||'not scheduled')+'.':'No doctor specialty has been provided to me yet.';
+    }
+    if(any(['appointment preparation','prepare for appointment','before appointment','doctor visit preparation'])){
+      return 'Before the appointment, keep the saved medicine list ready, note any new symptoms, and take a family member or caregiver if possible. Next appointment is '+(p.nextAppointment||'not scheduled')+'.';
+    }
+    if(any(['drink water','hydration','how much water','pani khabo','পানি খাবো'])){
+      return 'Small regular sips are usually comforting if your doctor has not limited fluids. Please follow any fluid limit from your doctor, and tell family if thirst, dry mouth or low urine continues.';
+    }
+    if(any(['sleep better','sleeping problem','ghum hocche na','ঘুম হচ্ছে না'])){
+      return 'A calm routine, dim light and less screen time before bed can help. Please tell your doctor if poor sleep continues, especially with pain, breathing trouble or frequent waking.';
+    }
+    if(any(['healthy food','diet','what should i eat','khabar ki khabo'])){
+      return 'Please follow the diet advised for your recorded condition. Regular meals, vegetables and less salt or sugar are common care habits, but your doctor diet plan comes first.';
+    }
+    if(any(['gentle exercise','exercise safely','physical activity'])){
+      return 'Only do gentle activity approved by your doctor or physiotherapist. Stop if pain, dizziness or breathing difficulty starts, and do not exercise alone when balance is weak.';
+    }
+    if(any(['blood group','patient age','how old','district','where does patient live'])){
+      this.lastCareTopic='profile';return p.name?p.name+' is '+p.age+' years old, blood group '+p.bloodGroup+', recorded district '+p.district+'.':'No patient profile has been provided to me yet.';
     }
     if(any(['moving','stopped','motion','movement status','chair status','wheelchair status'])){
       return 'Current movement state is '+(ctx.motion||'Stationary')+'. Please keep the path clear and ask for help if movement feels unsafe.';
@@ -124,12 +180,21 @@
   };
   Companion.prototype.reply = function(raw){
     var original = String(raw||''); var t = norm(original); this.turn++;
-    var bn = isBangla(original); var rbn = !bn && isRomanBn(t);
+    var bn = isBangla(original); var rbn = !bn && isRomanBn(t); this.replyLang=bn?'bn':(rbn?'rbn':'en');
     if(bn) this.lang='bn';
     var self=this;
-    function R(text, action){ self.lastReply=text; return { text:text, action:action||null, status:self.status() }; }
     this.repeatCounts[t]=(this.repeatCounts[t]||0)+1;
     var repeatNo=this.repeatCounts[t];
+    function R(text, action){
+      var out=text;
+      var seen=self.replyHistory[t]||(self.replyHistory[t]={});
+      if(repeatNo>1||seen[out]||out===self.lastReply){
+        out=self.frameReply(text,self.replyLang,t);
+      }
+      seen[out]=1;
+      self.lastReply=out;
+      return { text:out, action:action||null, status:self.status() };
+    }
 
     // --- Guardrails first: urgent, dose, diagnosis ---
     if(has(t,['ambulance','অ্যাম্বুলেন্স','call emergency','emergency service'])){
@@ -147,6 +212,20 @@
       return R('Please do not take a double dose on my advice, because that can be harmful. Follow what your doctor or pharmacist said earlier about a missed dose, and tell your family so the schedule can be checked. Your next reminder is '+this.medicine.name+' at '+this.medicine.time+'.');
     }
 
+    // Multi-question care handling: answer each distinct care part once.
+    var careParts=[];
+    var segments=original.split(/\?|;|\band also\b|\balso\b|\band\b/i).map(function(x){return norm(x);}).filter(Boolean);
+    if(segments.length>1){
+      var seenCare={};
+      segments.forEach(function(seg){var ans=self.careAnswer(seg);if(ans&&!seenCare[ans]){seenCare[ans]=1;careParts.push(ans);}});
+      if(has(t,['condition','how am i','obostha','অবস্থা'])) careParts.push('Current screening readings are '+this.vitalsText()+', so screening is '+(this.status()==='normal'?'normal':'needs attention')+'.');
+      if(careParts.length>1) return R(careParts.join(' '));
+    }
+    // Context follow-ups such as "when is it?" or "who is she?"
+    if(this.lastCareTopic && !has(t,['code','hardware','simulation','proteus','owner','source','project','sensor','doctor','medicine','allergy','appointment','caregiver','contact','profile','family']) && /^(when|who|what|where|which|and|what about|tell me more|details|it|that|this)(\s|$)/.test(t)){
+      var follow={doctor:'who is the doctor',medicine:'medicine schedule',allergy:'allergy',appointment:'appointment',contact:'emergency contact',caregiver:'caregiver',profile:'patient profile',movement:'movement status'};
+      if(follow[this.lastCareTopic] && t.split(' ').length<=6){var followAns=this.careAnswer(follow[this.lastCareTopic]);if(followAns)return R(followAns);}
+    }
     var care=this.careAnswer(t); if(care) return R(care);
     // --- Known weak-answer fixes (19-20 Dec) ---
     if(has(t,['ami valo achi na','ami valo nei','আমি ভালো আছি না','i am not well','i feel unwell','not feeling well'])){
@@ -217,7 +296,7 @@
     // --- Intent scoring over phrase database, then handlers ---
     var intent = scoreIntent(t);
     // Direct keyword overrides for precision
-    if(has(t,['medicine','medication','tablet','oshudh','ওষুধ','pill'])) intent='medicine_reminder';
+    if(has(t,['medicine','tablet','oshudh','ওষুধ','pill'])) intent='medicine_reminder';
     if(has(t,['condition','obostha','অবস্থা','how am i'])) intent='condition_check';
     if(has(t,['spo2','oxygen','heart rate','pulse']) && has(t,['mean','mane','মানে','what','ki'])) intent='vitals_meaning';
     if(has(t,['stop','thamo','থামো'])) intent='stop_request';
@@ -243,7 +322,7 @@
         this.pending='day_check';
         return R(bn||rbn ? this.choose('greetingBn',['আসসালামু আলাইকুম, বন্ধু। আমি আপনার হুইলচেয়ার সঙ্গী। আজকের দিন কেমন যাচ্ছে?','আসসালামু আলাইকুম। আপনার পাশে আছি, বন্ধু। শরীর আর মন আজ কেমন আছে?','আসসালামু আলাইকুম, বন্ধু। আপনার অবস্থা, ওষুধের সময়, নাকি একটু গল্প—কোনটা দিয়ে শুরু করবো?'])
           : this.choose('greeting',['Hello, my friend. I am your wheelchair companion. How is your day going so far?','Assalamualaikum, my friend. I am right here with you. How are your body and mood today?','Hello again. Shall we check your condition, medicine time, or simply talk for a while?','Good to see you, my friend. What would make this moment easier for you?']));
-      case 'condition_check': {
+      case 'condition_check': { this.lastCareTopic='condition';
         var st=this.status();
         var condTail=st==='normal' ? 'normal. That is reassuring, but this is screening only, not diagnosis.' : 'needs attention, so family or the doctor should be informed. Please recheck the readings properly first.';
         return R(this.choose('condition'+st,[
@@ -291,13 +370,13 @@
       case 'obstacle':
         return R('If something is in front, please stop safely. Obstacle check is second priority after emergency stop. Keep the path clear and move slowly.');
       case 'identity': case 'assistant_info':
-        return R('I am your wheelchair companion. I talk with you, remind medicine, explain screening readings and queue family updates. I am not a doctor and not a human.');
+        return R(this.choose('identity',['I am NOVA, your care companion. NOVA means Navigation, Observation, Vital Assistance. I talk with you, remind medicine, explain screening readings and queue family updates. I am not a doctor and not a human.','My name is NOVA. I am here as your warm care companion for condition checks, medicine reminders, appointments and family updates.','I am NOVA, beside you for everyday care support. I can explain screening readings and saved care information, while medical decisions stay with your doctor.','You can call me NOVA. I listen, remind, explain and help you reach family support when needed.']));
       case 'capabilities':
-        return R('I can check your screening condition, remind medicine time, explain heart rate, SpO2 and temperature, talk with you when you feel lonely, queue family updates, and raise help alerts. Try asking me any of those.');
+        return R(this.choose('capabilities',['I can check your screening condition, remind medicine time, explain heart rate, SpO2 and temperature, talk with you when you feel lonely, queue family updates, and raise help alerts. Try asking me any of those.','I can help with saved doctor, medicine, allergy, caregiver, appointment and emergency-contact information. I can also keep you company and queue family updates.','Ask me about readings, medicine, appointments or family support. I can explain care information gently and raise help alerts when needed.']));
       case 'weather_general':
         return R('I cannot see live weather here. Please look outside or ask family before going out, and take an umbrella if the sky looks dark.');
       case 'thanks':
-        return R(this.choose('thanks',['You are most welcome, my friend. Helping you makes my day good too.','Anytime, my friend. I am glad I could help.','Dhonnobad for trusting me. I will stay beside you.','My pleasure. Your smile is enough thanks for me.']));
+        return R(this.choose('thanks',['You are most welcome, my friend. Helping you makes my day good too.','You are welcome anytime, my friend. I am glad I could help.','You are welcome, and dhonnobad for trusting me. I will stay beside you.','You are welcome. Your smile is enough thanks for me.']));
       case 'goodbye':
         return R('Allah Hafez, my friend. Rest well. I will be here when you return.');
       case 'daily_checkin':

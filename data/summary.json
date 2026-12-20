@@ -7,51 +7,55 @@
     "doctors": 2400,
     "caregivers": 40000,
     "relatives": 200000,
-    "medications": 390433
+    "medications": 337688,
+    "prescriptions": 163759
   },
   "age": {
-    "min": 5,
+    "min": 18,
     "max": 98,
-    "mean": 57.4,
-    "median": 58.0
+    "mean": 58.51,
+    "median": 59.0
   },
   "sex": {
-    "Male": 99693,
-    "Female": 98190,
-    "Other": 2117
+    "Male": 99730,
+    "Female": 98314,
+    "Other": 1956
   },
   "risk_level": {
-    "Moderate": 77851,
-    "Low": 108977,
-    "High": 13172
+    "Moderate": 77561,
+    "Low": 109529,
+    "High": 12910
   },
   "conditions": {
-    "Hypertension": 41796,
-    "Type 2 diabetes": 34432,
-    "Osteoarthritis": 31724,
-    "Chronic pain": 24089,
-    "Vision impairment": 19316,
-    "Hearing impairment": 19295,
-    "Thyroid disorder": 19054,
-    "Asthma": 18592,
-    "Anemia": 16834,
-    "COPD": 15065,
-    "Post-surgical mobility limitation": 14682,
-    "Heart failure": 13470,
-    "Muscular weakness": 13181,
-    "Stroke recovery": 12876,
-    "Chronic kidney disease": 12697,
-    "Dementia screening follow-up": 12079,
-    "Parkinson disease": 8334,
-    "Epilepsy": 7530,
-    "Spinal cord injury": 4825,
-    "Cerebral palsy": 4383
+    "Hypertension": 42168,
+    "Type 2 diabetes": 34641,
+    "Osteoarthritis": 32000,
+    "Chronic pain": 23828,
+    "Hearing impairment": 19674,
+    "Vision impairment": 19490,
+    "Thyroid disorder": 19089,
+    "Asthma": 17602,
+    "Anemia": 16833,
+    "COPD": 15375,
+    "Post-surgical mobility limitation": 14578,
+    "Heart failure": 13565,
+    "Muscular weakness": 13260,
+    "Chronic kidney disease": 13021,
+    "Stroke recovery": 12996,
+    "Dementia screening follow-up": 12008,
+    "Parkinson disease": 8460,
+    "Epilepsy": 7028,
+    "Spinal cord injury": 4711,
+    "Cerebral palsy": 3675
   },
   "privacy": "Anonymized simulated names; example.invalid emails; masked phones.",
   "clinical_limit": "Screening and workflow demo only; not diagnosis or prescription.",
-  "database_bytes": 148418560,
-  "database_sha256": "76efbddfaebd54982f4bbf13be757d3038ebae04c7ee8b7d469babc5fe6e59b9",
+  "name_style": "Realistic Bangladeshi Muslim, Hindu, Christian and Buddhist name combinations; synthetic and anonymized.",
+  "medication_matching": "Medicines selected only from recorded conditions with medicine-specific schedules and instructions.",
+  "integrity_check": "ok",
+  "database_bytes": 153350144,
+  "database_sha256": "63e0c1d928c0b14d402c1f96ae6fb38d1eba6b533c632074ba94b761a9cc2845",
   "compressed_file": "patients.sqlite3.gz",
-  "compressed_bytes": 30231288,
-  "compressed_sha256": "9c2d9b93ed8142ddcdcf4f6f0658f7851c8317ccb20aea86cd07cee824cf9a06"
+  "compressed_bytes": 33916193,
+  "compressed_sha256": "f9d8c4b7545dd9e7334ae48bc0fe49744cf515fdd3a65816398c7083653139d7"
 }

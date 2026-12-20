@@ -1,0 +1,26 @@
+(function(){'use strict';var pending=null;
+function el(id){return document.getElementById(id)}function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function backend(){return (el('backendUrl').value||'').replace(/\/$/,'')}function token(){return el('backendToken').value.trim()}
+function patientId(){var p=window.dashboardContext&&window.dashboardContext.profile;return p?p.id:'PT-2026-001'}
+function vitals(){return{hr:+el('hrRange').value,spo2:+el('spo2Range').value,temp:+el('tempRange').value}}
+function compare(){var v=vitals(),level='normal',msg='Current screening values are within dashboard screening range. Continue verified prescription routine.';
+ if(v.spo2<90||v.hr>130||v.hr<45||v.temp>=39.5){level='critical';msg='Critical screening value. Contact doctor or emergency service now. Do not change medicine dose.'}
+ else if(v.spo2<94||v.hr>110||v.hr<55||v.temp>=38||v.temp<35){level='attention';msg='Screening value needs attention. Recheck reading and inform doctor or caregiver. Follow verified prescription only.'}
+ el('prescriptionLive').innerHTML='<strong>'+level.toUpperCase()+'</strong> '+esc(msg);
+ if(level!=='normal'&&window.Notification&&Notification.permission==='granted')new Notification('NOVA care alert',{body:msg});
+ return level}
+function renderPending(d){pending=d;el('prescriptionResult').innerHTML='<strong>Pending verification</strong><br>Patient: '+esc(d.patient_name||'Not found')+'<br>Doctor: '+esc(d.doctor_name||'Not found')+'<br>Condition: '+esc(d.condition||'Not found')+'<br>Confidence: '+Math.round((d.confidence||0)*100)+'%'+(d.warnings&&d.warnings.length?'<br><span class="warn">Warnings: '+esc(d.warnings.join(', '))+'</span>':'')+(d.missing&&d.missing.length?'<br>Missing: '+esc(d.missing.join(', ')):'')+'<ul>'+(d.medications||[]).map(function(m){return '<li>'+esc(m.medicine+' '+m.strength)+' · '+esc(m.dose||'')+' · '+esc(m.frequency||'')+' · '+esc(m.timing||'')+' · '+esc(m.duration||'')+' · '+esc(m.instruction||'')+'</li>'}).join('')+'</ul><p>Nothing updates until doctor or caregiver confirms.</p>';
+ el('confirmPrescription').disabled=false;el('rejectPrescription').disabled=false;compare()}
+async function upload(){var f=el('prescriptionFile').files[0];if(!f){el('prescriptionResult').textContent='Choose a prescription PDF first. It will stay pending until a doctor verifies it.';return;}el('prescriptionResult').textContent='Reading prescription locally through backend…';
+ try{var r=await fetch(backend()+'/api/patients/'+encodeURIComponent(patientId())+'/prescriptions/parse',{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/pdf'},body:f});var d=await r.json();if(!r.ok)throw new Error(d.message||d.error);renderPending(d)}
+ catch(e){el('prescriptionResult').textContent='Could not read PDF: '+e.message+'. Scanned PDFs need OCR or manual verification.'}}
+async function decide(decision){if(!pending)return;var role=window.dashboardContext.role;if(role!=='doctor'&&role!=='caregiver'){el('prescriptionResult').textContent='Switch to Doctor or Caregiver view to verify.';return}
+ var ack=pending.warnings&&pending.warnings.length?confirm('Warnings found. Confirm only after checking original prescription.'):true;if(!ack)return;
+ try{var r=await fetch(backend()+'/api/prescription-uploads/'+pending.upload_id+'/confirm',{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify({decision:decision,acknowledge_warnings:ack})});var d=await r.json();if(!r.ok)throw new Error(d.error);
+  if(decision==='confirm'&&pending.medications){var p=window.dashboardContext.profile;p.medications=pending.medications.map(function(m){return{name:m.medicine+' '+m.strength,time:(m.timing||'08:00').split(',')[0],instruction:(m.frequency+' '+m.instruction).trim()}});if(window.refreshDashboardAccess)window.refreshDashboardAccess();document.dispatchEvent(new CustomEvent('prescription-verified',{detail:pending}))}
+  el('prescriptionResult').textContent=decision==='confirm'?'Verified prescription applied to reminders and NOVA.':'Prescription rejected. No medication changed.';pending=null;el('confirmPrescription').disabled=true;el('rejectPrescription').disabled=true}
+ catch(e){el('prescriptionResult').textContent='Verification failed: '+e.message}}
+function piConnect(){var host=el('piHost').value.trim()||'nova-pi.local';var url=host.startsWith('ws')?host:'ws://'+host.replace(/^https?:\/\//,'')+':8765';el('bridgeUrl').value=url;var s=el('sourceSelect');s.value='Real hardware';s.dispatchEvent(new Event('change',{bubbles:true}));el('connectBridge').click();el('piStatus').textContent='Connecting to '+url+' with automatic reconnect in Pi service.'}
+document.addEventListener('DOMContentLoaded',function(){el('uploadPrescription').addEventListener('click',upload);el('confirmPrescription').addEventListener('click',function(){decide('confirm')});el('rejectPrescription').addEventListener('click',function(){decide('reject')});el('connectPi').addEventListener('click',piConnect);['hrRange','spo2Range','tempRange'].forEach(function(id){el(id).addEventListener('input',compare)});compare()});
+window.NovaPrescription={compare:compare,renderPending:renderPending};
+})();

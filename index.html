@@ -4,17 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
-<meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with companion AI chat. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261220f">
+<meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with NOVA companion AI chat. Simulated data demo.">
+<link rel="stylesheet" href="css/styles.css?v=20261220i">
 </head>
 <body>
 <header class="topbar">
-  <div>
-    <h1 data-i18n="title">Autonomous Wheelchair Dashboard</h1>
-    <p class="subtitle"><span data-i18n="subtitle">Safe Navigation and Remote Biomedical Monitoring</span> · AIUB Capstone Group 2027.1.20</p>
+  <div class="brand-lockup">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div class="brand-copy">
+      <p class="eyebrow">AIUB Capstone · Group 2027.1.20</p>
+      <h1 data-i18n="title">Autonomous Wheelchair Dashboard</h1>
+      <p class="subtitle" data-i18n="subtitle">Safe Navigation and Remote Biomedical Monitoring</p>
+    </div>
   </div>
-  <div class="header-actions"><button id="langToggle" type="button" class="toggle-btn">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn">Dark</button></div>
-  <div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></div>
+  <div class="header-tools">
+    <div class="header-actions" aria-label="Dashboard display controls"><button id="langToggle" type="button" class="toggle-btn">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn">Dark</button></div>
+    <div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><span class="link-meta"><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></span></div>
+  </div>
 </header>
 
 <main class="layout">
@@ -30,17 +36,17 @@
       <h2 data-i18n="access">Access and Live Link</h2>
       <p id="roleSummary" class="muted"></p>
       <div class="access-grid">
-        <label>User type <select id="roleSelect"><option value="doctor">Doctor</option><option value="patient">Patient</option><option value="caregiver">Caregiver</option><option value="relative">Relative / Family</option></select></label>
-        <label>Patient <select id="patientSelect"><option value="A">Patient A</option><option value="B">Patient B</option><option value="C">Patient C</option></select></label>
-        <label>Data source <select id="sourceSelect"><option>Browser simulation</option><option>Proteus bridge</option><option>Real hardware</option></select></label>
-        <div><strong>Movement:</strong> <span id="motionStatus">Stationary</span><br><small id="patientNote" class="muted"></small></div>
+        <label><span data-i18n="userType">User type</span> <select id="roleSelect" aria-label="User type"><option value="doctor">Doctor</option><option value="patient">Patient</option><option value="caregiver">Caregiver</option><option value="relative">Relative / Family</option></select></label>
+        <label><span data-i18n="patient">Patient</span> <select id="patientSelect" aria-label="Patient"><option value="farida">Farida Begum</option><option value="monir">Monir Hossain</option><option value="rokeya">Rokeya Sultana</option></select></label>
+        <label><span data-i18n="source">Data source</span> <select id="sourceSelect" aria-label="Data source"><option>Browser simulation</option><option>Proteus bridge</option><option>Real hardware</option></select></label>
+        <div><strong data-i18n="movement">Movement</strong><strong>:</strong> <span id="motionStatus">Stationary</span><br><small id="patientNote" class="muted"></small></div>
       </div>
       <div id="bridgeRow" class="bridge-row" style="display:none">
-        <input id="bridgeUrl" type="url" placeholder="WebSocket bridge URL, example ws://192.168.1.20:8765">
-        <button id="connectBridge" type="button">Connect</button>
-        <button id="disconnectBridge" type="button">Disconnect</button>
+        <input id="bridgeUrl" type="url" aria-label="Bridge WebSocket URL" placeholder="WebSocket bridge URL, example ws://192.168.1.20:8765">
+        <button id="connectBridge" type="button" data-i18n="connect">Connect</button>
+        <button id="disconnectBridge" type="button" data-i18n="disconnect">Disconnect</button>
       </div>
-      <p class="muted small">Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.</p>
+      <p class="muted small" data-i18n="bridgeHelp">Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.</p>
     </article>
     <article class="panel care-panel">
       <h2 data-i18n="careProfile">Patient Care Profile</h2>
@@ -51,9 +57,9 @@
         <section><h3 data-i18n="medication">Medication Schedule</h3><div id="careMeds"></div></section>
       </div>
     </article>
-    <article class="panel simulation-panel">
-      <h2>Live Simulation + Dashboard</h2>
-      <p class="muted">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
+    <article class="panel prescription-panel"><h2>Doctor Prescription and Treatment Routine</h2><p class="muted">Upload a doctor prescription PDF. NOVA reads it, checks missing fields and conflicts, then waits for doctor or caregiver verification. No medicine is invented or changed without a verified prescription.</p><div class="bridge-row"><input id="backendUrl" type="url" value="http://nova-pi.local:8000" aria-label="Backend URL"><input id="backendToken" type="password" placeholder="Secure role token" aria-label="Secure role token"></div><div class="bridge-row"><input id="prescriptionFile" type="file" accept="application/pdf" aria-label="Prescription PDF"><button id="uploadPrescription" type="button">Read prescription PDF</button><button id="confirmPrescription" type="button" disabled>Verify and apply</button><button id="rejectPrescription" type="button" disabled>Reject</button></div><div id="prescriptionResult" class="muted" aria-live="polite">Simulated verified prescriptions are already loaded for dashboard patients.</div><p id="prescriptionLive" aria-live="polite"></p><h3>Raspberry Pi Easy Connect</h3><p class="muted">Run one command on Pi, then connect here. Default discovery name is nova-pi.local.</p><div class="bridge-row"><input id="piHost" type="text" value="nova-pi.local" aria-label="Raspberry Pi host"><button id="connectPi" type="button">Connect Raspberry Pi</button></div><p id="piStatus" class="muted">Pi service uses secure token, WebSocket or SSE and automatic reconnect.</p></article><article class="panel simulation-panel">
+      <h2 data-i18n="liveSim">Live Simulation + Dashboard</h2>
+      <p class="muted" data-i18n="liveSimHelp">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
       <canvas id="simCanvas" width="660" height="300" aria-label="Wheelchair corridor simulation"></canvas>
       <p><strong id="simDecision">SYSTEM NORMAL</strong> · <span id="simDetail">Simulation and dashboard are synchronized.</span></p>
       <p class="muted" id="simTelemetry"></p>
@@ -95,26 +101,26 @@
     </article>
 
     <article class="panel" id="simulatorPanel">
-      <h2>Vitals Simulator</h2>
-      <p class="muted">Faculty can change values. The companion chat uses the same readings.</p>
-      <label>Heart rate <input type="range" id="hrRange" min="30" max="180" value="75"> <output id="hrOut">75</output></label>
-      <label>SpO2 <input type="range" id="spo2Range" min="70" max="100" value="97"> <output id="spo2Out">97</output></label>
-      <label>Temperature <input type="range" id="tempRange" min="32" max="42" step="0.1" value="36.5"> <output id="tempOut">36.5</output></label>
-      <label>Battery <input type="range" id="batteryRange" min="0" max="100" value="82"> <output id="batteryOut">82</output></label>
+      <h2 data-i18n="vitalsSim">Vitals Simulator</h2>
+      <p class="muted" data-i18n="vitalsHelp">Change values to review the response. Companion readings update with the same values.</p>
+      <label><span>Heart rate</span> <input aria-label="Heart rate" type="range" id="hrRange" min="30" max="180" value="75"> <output id="hrOut" aria-live="polite">75 BPM</output></label>
+      <label><span>SpO2</span> <input aria-label="SpO2" type="range" id="spo2Range" min="70" max="100" value="97"> <output id="spo2Out" aria-live="polite">97%</output></label>
+      <label><span>Temperature</span> <input aria-label="Temperature" type="range" id="tempRange" min="32" max="42" step="0.1" value="36.5"> <output id="tempOut" aria-live="polite">36.5°C</output></label>
+      <label><span>Battery</span> <input aria-label="Battery" type="range" id="batteryRange" min="0" max="100" value="82"> <output id="batteryOut" aria-live="polite">82%</output></label>
       <div class="btn-row">
-        <button id="presetNormal" type="button">Normal preset</button>
-        <button id="presetAttention" type="button">Needs attention preset</button>
-        <button id="presetFever" type="button">Fever preset (39°C)</button>
+        <button id="presetNormal" type="button" data-i18n="normalPreset">Normal preset</button>
+        <button id="presetAttention" type="button" data-i18n="attentionPreset">Needs attention preset</button>
+        <button id="presetFever" type="button" data-i18n="feverPreset">Fever preset (39°C)</button>
       </div>
       <canvas id="vitalsChart" width="640" height="180" aria-label="Vitals history chart"></canvas>
-      <p class="muted small">Chart: heart rate history from simulator changes.</p>
+      <p class="muted small" data-i18n="chartNote">Heart-rate history from simulator changes.</p>
     </article>
 
     <div class="two-col">
       <article class="panel">
         <h2 data-i18n="medicineReminder">Medicine Reminder</h2>
-        <p class="medicine" id="medicineText">Medicine A · 08:00</p>
-        <p class="muted">Saved name and time only. No dose change.</p>
+        <p class="medicine" id="medicineText">Amlodipine 5 mg · 08:00</p>
+        <p class="muted" data-i18n="medicineNote">Saved name and time only. No dose change.</p>
       </article>
       <article class="panel">
         <h2 data-i18n="alerts">Alerts</h2>
@@ -123,7 +129,7 @@
     </div>
 
     <article class="panel" id="projectPanel">
-      <h2>Project Information</h2>
+      <h2 data-i18n="projectInfo">Project Information</h2>
       <ul class="info">
         <li><strong>Group:</strong> 2027.1.20 · Department of EEE, AIUB</li>
         <li><strong>Architecture:</strong> Raspberry Pi 5 high-level companion AI · Arduino Mega low-level safety and motors</li>
@@ -136,12 +142,12 @@
   <section class="column chat-column" id="chatColumn" aria-hidden="true">
     <article class="panel chat-panel">
       <div class="chat-head">
-        <h2 data-i18n="companion">Companion AI Chat</h2>
-        <button id="newChatBtn" type="button">+ New chat</button>
+        <h2 data-i18n="companion">NOVA — Companion AI Chat</h2>
+        <button id="newChatBtn" type="button" data-i18n="newChat">+ New chat</button>
       </div>
-      <p class="muted">Chat in English, Bangla or Roman Bangla. Try the buttons or type your own question.</p>
+      <p class="muted" data-i18n="chatHelp">Chat in English, Bangla or Roman Bangla. Use a suggestion or type your own question.</p>
       <div class="chat-history-wrap">
-        <p class="history-label">Previous chats</p>
+        <p class="history-label" data-i18n="previousChats">Previous chats</p>
         <div id="chatHistory" class="chat-history" aria-label="Previous chats"></div>
       </div>
       <div class="chips">
@@ -156,22 +162,23 @@
       </div>
       <div id="chatLog" class="chat-log" aria-live="polite"></div>
       <form id="chatForm" class="chat-form">
-        <input id="chatInput" type="text" placeholder="Ask the companion anything related..." autocomplete="off">
+        <input id="chatInput" type="text" placeholder="Ask about condition, medicine, doctor or appointment…" aria-label="Ask NOVA" autocomplete="off">
         <button type="submit" data-i18n="send">Send</button>
       </form>
     </article>
   </section>
 </main>
 
-<button id="floatingAi" class="floating-ai" type="button" aria-label="Open AI chatbot" aria-expanded="false" aria-controls="chatColumn">💬<span>AI Chat</span></button>
+<button id="floatingAi" class="floating-ai" type="button" aria-label="Open NOVA AI chatbot" aria-expanded="false" aria-controls="chatColumn">💬<span>NOVA</span></button>
 <footer>
   <p>Group 2027.1.20 · Simulated data demo for faculty review · Screening only, not diagnosis · Emergency stop first, obstacle second</p>
 </footer>
 
-<script src="js/phrases.js?v=20261220f"></script>
-<script src="js/companion.js?v=20261220f"></script>
-<script src="js/app.js?v=20261220f"></script>
-<script src="js/simulation.js?v=20261220f"></script>
-<script src="js/access.js?v=20261220f"></script>
+<script src="js/phrases.js?v=20261220i"></script>
+<script src="js/companion.js?v=20261220i"></script>
+<script src="js/app.js?v=20261220i"></script>
+<script src="js/simulation.js?v=20261220i"></script>
+<script src="js/access.js?v=20261220i"></script>
+<script src="js/state-sync.js?v=20261220i"></script><script src="js/prescription.js?v=20261220j"></script>
 </body>
 </html>

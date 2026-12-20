@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Local publish archives and compressed patient database
+*.zip
+*.gz

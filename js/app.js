@@ -20,21 +20,21 @@
   function drawChart(){
     var ctx=chart.getContext('2d'); var w=chart.width,h=chart.height;
     ctx.clearRect(0,0,w,h);
-    ctx.strokeStyle='#dbe3ea'; ctx.beginPath();
+    ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--line')||'#dbe3ea'; ctx.beginPath();
     [60,100].forEach(function(v){ var y=h-((v-30)/150)*(h-24)-12; ctx.moveTo(8,y); ctx.lineTo(w-8,y); });
     ctx.stroke();
-    ctx.strokeStyle='#0f6b5c'; ctx.lineWidth=2.5; ctx.beginPath();
+    ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent')||'#0f6b5c'; ctx.lineWidth=2.5; ctx.beginPath();
     history.forEach(function(v,i){
       var x=history.length===1? w/2 : 12+(i/(history.length-1))*(w-24);
       var y=h-((v-30)/150)*(h-24)-12;
       if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
     });
     ctx.stroke();
-    ctx.fillStyle='#5b6b7a'; ctx.font='12px system-ui';
+    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--muted')||'#5b6b7a'; ctx.font='12px system-ui';
     ctx.fillText('HR screening band 60-100 BPM',12,16);
   }
   function renderAlerts(){
-    if(!companion.alerts.length){ alertsList.innerHTML='<li class="muted">No alerts yet.</li>'; return; }
+    if(!companion.alerts.length){ alertsList.innerHTML='<li class="muted">'+((window.dashboardContext&&window.dashboardContext.lang==='bn')?'এখনো কোনো সতর্কতা নেই।':'No alerts yet.')+'</li>'; return; }
     alertsList.innerHTML=companion.alerts.slice(-6).map(function(a){
       return '<li>'+a.replace(/</g,'&lt;')+'</li>';
     }).join('');
@@ -43,15 +43,17 @@
     var v=vitals(); companion.setVitals(v);
     els.hrValue.textContent=v.hr; els.spo2Value.textContent=v.spo2;
     els.tempValue.textContent=v.temp.toFixed(1); els.batteryValue.textContent=els.batteryRange.value;
-    els.hrOut.textContent=v.hr; els.spo2Out.textContent=v.spo2;
-    els.tempOut.textContent=v.temp.toFixed(1); els.batteryOut.textContent=els.batteryRange.value;
+    els.hrOut.textContent=v.hr+' BPM'; els.spo2Out.textContent=v.spo2+'%';
+    els.tempOut.textContent=v.temp.toFixed(1)+'°C'; els.batteryOut.textContent=els.batteryRange.value+'%';
+    ['hr','spo2','temp','battery'].forEach(function(k){var r=els[k+'Range'];r.style.setProperty('--fill',((r.value-r.min)/(r.max-r.min)*100)+'%');r.setAttribute('aria-valuetext',els[k+'Out'].textContent);});
     var st=companion.status();
     var sim=window.simulationState;
-    statusBadge.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.decision : (st==='normal' ? 'SYSTEM NORMAL' : 'NEEDS ATTENTION');
+    var bn=window.dashboardContext&&window.dashboardContext.lang==='bn';
+    statusBadge.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.decision : (st==='normal' ? (bn?'সিস্টেম স্বাভাবিক':'SYSTEM NORMAL') : (bn?'মনোযোগ প্রয়োজন':'NEEDS ATTENTION'));
     statusBadge.className = 'status '+((!sim||sim.decision==='SYSTEM NORMAL')&&st==='normal'?'normal':'attention');
     statusDetail.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.detail+' Screening only, not diagnosis.' : st==='normal'
-      ? 'Screening result normal. Screening only, not diagnosis.'
-      : 'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.';
+      ? (bn?'স্ক্রিনিং ফল স্বাভাবিক। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Screening result normal. Screening only, not diagnosis.')
+      : (bn?'তথ্যে মনোযোগ প্রয়োজন। ঠিকভাবে আবার পরীক্ষা করে পরিবার বা ডাক্তারকে জানান। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.');
     if(pushHistory){ history.push(v.hr); if(history.length>40) history.shift(); }
     drawChart(); renderAlerts();
   }
@@ -59,7 +61,9 @@
     els[k+'Range'].addEventListener('input',function(){ update(k==='hr'); });
   });
   function preset(hr,spo2,temp){
-    els.hrRange.value=hr; els.spo2Range.value=spo2; els.tempRange.value=temp; update(true);
+    els.hrRange.value=hr; els.spo2Range.value=spo2; els.tempRange.value=temp;
+    ['hr','spo2','temp'].forEach(function(k){els[k+'Range'].dispatchEvent(new Event('input',{bubbles:true}));});
+    update(true);
   }
   document.getElementById('presetNormal').addEventListener('click',function(){ preset(75,97,36.5); });
   document.getElementById('presetAttention').addEventListener('click',function(){ preset(125,88,38.6); });
@@ -88,7 +92,7 @@
   }
   function resetCompanionContext(chat){
     companion.pending=null; companion.name=null; companion.likes=[];
-    companion.lang='en'; companion.turn=0; companion.lastTopic=null; companion.variantCursor={}; companion.lastReply=''; companion.repeatCounts={};
+    companion.lang='en'; companion.turn=0; companion.lastTopic=null; companion.variantCursor={}; companion.variantBags={}; companion.replyHistory={}; companion.frameCursor=0; companion.lastReply=''; companion.repeatCounts={}; companion.alerts=[];
     // Fresh chat (only greeting) waits for day check-in answer.
     if(chat && chat.messages.length<=1) companion.pending='day_check';
   }
@@ -212,7 +216,9 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
-  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,motion:e.detail.motion,profile:e.detail.profile});});
-  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
+  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,motion:e.detail.motion,profile:e.detail.profile});companion.alerts=[];update(false);renderAlerts();});
+  window.refreshDashboardVitals=function(){update(false);};
+  window.dashboardCompanion=companion;
+  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision==='SYSTEM NORMAL'){companion.alerts=[];renderAlerts();}else{ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
   update(false);
 })();

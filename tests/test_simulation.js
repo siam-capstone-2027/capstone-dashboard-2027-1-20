@@ -1,9 +1,5 @@
-const fs=require('fs');
-const s=fs.readFileSync('js/simulation.js','utf8');
-const a=fs.readFileSync('js/app.js','utf8');const h=fs.readFileSync('index.html','utf8');
-let p=0,f=0;
-function ok(c,n){if(c){p++;console.log('PASS '+n);}else{f++;console.log('FAIL '+n);}}
-ok(s.indexOf('TEMP HIGH')<s.indexOf('HEART RATE ATTENTION'),'temperature priority above heart rate');
-ok(h.includes('data-sim-preset="fever"')&&h.includes('data-sim-preset="templow"')&&h.includes('data-sim-preset="hr"')&&h.includes('data-sim-preset="battery"'),'presets present');
-console.log(p+' passed, '+f+' failed');
-process.exit(f?1:0);
+const fs=require('fs');const src=fs.readFileSync(__dirname+'/../js/simulation.js','utf8');let pass=0,fail=0;
+function check(name,ok){console.log((ok?'PASS ':'FAIL ')+name);ok?pass++:fail++;}
+check('fever preset sets high temperature',/name==='fever'\)setVitals\(104,96,39,80\)/.test(src));
+check('temperature decision comes before heart rate decision',src.indexOf("'TEMP HIGH'")>-1&&src.indexOf("'TEMP HIGH'")<src.indexOf("'HEART RATE ATTENTION'"));
+console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

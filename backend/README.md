@@ -9,7 +9,7 @@ no package dependencies, so it can run on a free Python or Docker host.
 - 2,400 simulated doctors
 - 40,000 simulated caregivers
 - 200,000 simulated relatives
-- 390,433 simulated medication records
+- 337,688 simulated medication records
 - Real patients: 0
 - Emails use `example.invalid`; phone numbers are masked.
 - Compressed database: `data/patients.sqlite3.gz` (about 30 MB)

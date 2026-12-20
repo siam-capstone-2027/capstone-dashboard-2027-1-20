@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from generate_dataset import ALLERGIES, CONDITIONS, generate
+from prescription import compare_live, extract_pdf_text, parse_prescription
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "patients.sqlite3"))
@@ -52,12 +53,16 @@ def ensure_database() -> None:
 
 def connect() -> sqlite3.Connection:
     ensure_database()
+    _ensure_prescription_tables()
     con = sqlite3.connect(DB_PATH, timeout=10)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     con.execute("PRAGMA journal_mode=WAL")
     return con
 
+
+def _ensure_prescription_tables():
+    con=sqlite3.connect(DB_PATH);con.execute("""CREATE TABLE IF NOT EXISTS prescriptions(id INTEGER PRIMARY KEY,patient_id INTEGER,doctor_id INTEGER,condition_text TEXT,issued_date TEXT,review_date TEXT,status TEXT,source TEXT,confidence REAL)""");con.execute("""CREATE TABLE IF NOT EXISTS prescription_uploads(id INTEGER PRIMARY KEY,patient_id INTEGER,status TEXT,parsed_json TEXT,sha256 TEXT,created_at TEXT,verified_by TEXT)""");con.commit();con.close()
 
 def tokens() -> dict:
     raw = os.environ.get("API_TOKENS_JSON", "")
@@ -158,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/summary":
                 counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-                          for t in ["patients", "doctors", "caregivers", "relatives", "medications", "telemetry"]}
+                          for t in ["patients", "doctors", "caregivers", "relatives", "medications", "prescriptions", "telemetry"]}
                 return self.send_json(200, {"simulated": True, "real_patients": 0, "counts": counts,
                                             "role": auth["role"]})
             if path == "/api/patients":
@@ -232,6 +237,21 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.require_auth()
         if not auth:
             return
+        if path.startswith("/api/patients/") and path.endswith("/prescriptions/parse"):
+            public_id=path.split("/")[3]
+            if not can_access(auth,public_id):return self.send_json(403,{"error":"forbidden"})
+            length=int(self.headers.get("Content-Length","0") or 0);raw=self.rfile.read(length)
+            con=connect()
+            try:
+                row=get_patient(con,public_id)
+                if not row:return self.send_json(404,{"error":"patient_not_found"})
+                patient=patient_payload(row,auth["role"]);text=extract_pdf_text(raw)
+                if len(text)<20:return self.send_json(422,{"error":"no_extractable_text","message":"Scanned PDF needs OCR. Upload text PDF or verify manually."})
+                parsed=parse_prescription(text,patient);parsed["live_comparison"]=compare_live(parsed,{"hr":row["hr"],"spo2":row["spo2"],"temp":row["temp_c"]})
+                cur=con.execute("INSERT INTO prescription_uploads(patient_id,status,parsed_json,sha256,created_at,verified_by) VALUES (?,?,?,?,?,?)",(row["id"],"pending_verification",json.dumps(parsed),parsed["sha256"],datetime.now(timezone.utc).isoformat(),""));con.commit()
+                return self.send_json(201,{"upload_id":cur.lastrowid,"patient_id":public_id,**parsed})
+            except Exception as exc:return self.send_json(400,{"error":"prescription_parse_failed","message":str(exc)})
+            finally:con.close()
         try:
             data = self.body_json()
         except Exception as exc:
@@ -275,6 +295,21 @@ class Handler(BaseHTTPRequestHandler):
                 con.commit()
                 med = con.execute("SELECT * FROM medications WHERE id=?", (cur.lastrowid,)).fetchone()
                 return self.send_json(201, dict(med))
+            if path.startswith("/api/prescription-uploads/") and path.endswith("/confirm"):
+                if auth["role"] not in {"doctor","caregiver"}:return self.send_json(403,{"error":"doctor_or_caregiver_verification_required"})
+                upload_id=int(path.split("/")[3]);up=con.execute("SELECT * FROM prescription_uploads WHERE id=?",(upload_id,)).fetchone()
+                if not up:return self.send_json(404,{"error":"upload_not_found"})
+                if up["status"]!="pending_verification":return self.send_json(409,{"error":"already_decided"})
+                parsed=json.loads(up["parsed_json"])
+                if data.get("decision")=="reject":
+                    con.execute("UPDATE prescription_uploads SET status='rejected',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit();return self.send_json(200,{"status":"rejected"})
+                if parsed.get("warnings") and not data.get("acknowledge_warnings"):return self.send_json(409,{"error":"warnings_need_acknowledgement","warnings":parsed["warnings"]})
+                patient=con.execute("SELECT * FROM patients WHERE id=?",(up["patient_id"],)).fetchone()
+                for m in parsed["medications"]:
+                    con.execute("""INSERT INTO medications(patient_id,medicine,strength,purpose,schedule,schedule_label,prescriber_doctor_id,start_date,review_date,adherence_percent,instruction) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",(patient["id"],m["medicine"],m["strength"],parsed.get("condition","Verified prescription"),m["timing"] or "08:00",m["frequency"] or "Verified schedule",patient["doctor_id"],datetime.now(timezone.utc).date().isoformat(),"",100,m["instruction"] or "Take only as verified prescription states."))
+                con.execute("INSERT INTO prescriptions(patient_id,doctor_id,condition_text,issued_date,review_date,status,source,confidence) VALUES (?,?,?,?,?,?,?,?)",(patient["id"],patient["doctor_id"],parsed.get("condition",""),parsed.get("date",""),"","verified_upload","pdf_upload",parsed.get("confidence",0)))
+                con.execute("UPDATE prescription_uploads SET status='verified',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit()
+                return self.send_json(200,{"status":"verified","medications_added":len(parsed["medications"])})
             if path == "/api/telemetry":
                 public_id = data.get("patient_id", "")
                 if not can_access(auth, public_id):

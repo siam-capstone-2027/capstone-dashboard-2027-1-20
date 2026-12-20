@@ -63,3 +63,14 @@ git push -u origin main
 ```
 
 Then do steps 3 to 7 above.
+
+## NOVA prescription update
+
+- NOVA companion chat with Bangla/English and dark/light controls.
+- Realistic simulated patients: Farida Begum, Monir Hossain and Rokeya Sultana.
+- Actual medication routines, simulated doctor prescriptions, live condition comparison against prescription targets, and a Raspberry Pi connect panel.
+- Prescription PDF upload stays pending verification until a doctor verifies or rejects it; it does not change medication automatically.
+- Roles (Doctor, Patient, Caregiver, Relative), patients, data sources, movement controls and simulation presets update the dashboard in real time.
+- Compressed patient database files and local zip archives are excluded from this repository.
+
+Tests: node tests/test_companion.js; node tests/test_dashboard_sync.js; node tests/test_simulation.js; python3 -m unittest discover -s backend/tests

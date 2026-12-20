@@ -1,9 +1,9 @@
 (function(){
 'use strict';
 var patients={
- A:{label:'Patient A',id:'PT-2026-001',name:'Patient A',age:68,sex:'Female',bloodGroup:'B+',hr:75,spo2:97,temp:36.5,battery:82,note:'Stable simulated profile',careNote:'Mobility support, daily medicine reminder, family update on request.',allergies:['Penicillin — confirm with doctor'],nextAppointment:'24 Dec 2026, 10:30 AM',doctor:{name:'Dr. Sample Rahman',specialty:'Internal Medicine'},emergencyContact:{name:'Family Contact A',relation:'Son'},medications:[{name:'Medicine A',time:'08:00',instruction:'after breakfast'},{name:'Vitamin D',time:'13:00',instruction:'with food'}]},
- B:{label:'Patient B',id:'PT-2026-002',name:'Patient B',age:59,sex:'Male',bloodGroup:'O+',hr:88,spo2:94,temp:37.4,battery:64,note:'Watch simulated profile',careNote:'Watch breathing comfort, medicine on time, caregiver check twice daily.',allergies:['No known allergy recorded'],nextAppointment:'26 Dec 2026, 12:00 PM',doctor:{name:'Dr. Sample Karim',specialty:'Cardiology'},emergencyContact:{name:'Family Contact B',relation:'Wife'},medications:[{name:'Medicine B',time:'13:00',instruction:'after lunch'},{name:'Medicine B2',time:'21:00',instruction:'before sleep'}]},
- C:{label:'Patient C',id:'PT-2026-003',name:'Patient C',age:74,sex:'Female',bloodGroup:'A+',hr:112,spo2:91,temp:38.4,battery:41,note:'Attention simulated profile',careNote:'Needs attention screening, recheck readings, inform doctor and family.',allergies:['Dust sensitivity recorded'],nextAppointment:'21 Dec 2026, 09:00 AM',doctor:{name:'Dr. Sample Ahmed',specialty:'Geriatric Medicine'},emergencyContact:{name:'Family Contact C',relation:'Daughter'},medications:[{name:'Medicine C',time:'20:00',instruction:'after dinner'},{name:'Medicine C2',time:'08:30',instruction:'after breakfast'}]}
+ farida:{label:'Farida Begum',id:'PT-2026-001',name:'Farida Begum',age:68,sex:'Female',bloodGroup:'B+',district:'Dhaka',hr:75,spo2:97,temp:36.5,battery:82,note:'Stable simulated profile',careNote:'Mobility support, daily medicine reminder and family update on request.',allergies:['Penicillin — confirm with doctor'],nextAppointment:'24 Dec 2026, 10:30 AM',doctor:{name:'Dr. Sharmin Akter',specialty:'Internal Medicine'},caregiver:{name:'Nusrat Jahan',relation:'Trained caregiver'},emergencyContact:{name:'Tanvir Hasan',relation:'Son'},conditions:['Hypertension','Osteoporosis risk'],prescription:{id:'SIM-RX-001',doctor:'Dr. Sharmin Akter',status:'Verified simulated doctor prescription',review:'20 Jan 2027'},medications:[{name:'Amlodipine 5 mg',time:'08:00',instruction:'1 tablet once daily after breakfast for 30 days'},{name:'Calcium and Vitamin D',time:'13:00',instruction:'1 tablet once daily with food for 30 days'}]},
+ monir:{label:'Monir Hossain',id:'PT-2026-002',name:'Monir Hossain',age:59,sex:'Male',bloodGroup:'O+',district:'Chattogram',hr:88,spo2:94,temp:37.4,battery:64,note:'Watch simulated profile',careNote:'Watch breathing comfort, medicine on time and caregiver check twice daily.',allergies:['No known allergy recorded'],nextAppointment:'26 Dec 2026, 12:00 PM',doctor:{name:'Dr. Mahmudul Hasan',specialty:'Cardiology'},caregiver:{name:'Sohel Rana',relation:'Trained caregiver'},emergencyContact:{name:'Shahina Akter',relation:'Wife'},conditions:['Type 2 diabetes','High cholesterol'],prescription:{id:'SIM-RX-002',doctor:'Dr. Mahmudul Hasan',status:'Verified simulated doctor prescription',review:'20 Jan 2027'},medications:[{name:'Metformin 500 mg',time:'08:00',instruction:'1 tablet twice daily after breakfast and dinner for 30 days'},{name:'Atorvastatin 10 mg',time:'21:00',instruction:'1 tablet once daily before sleep for 30 days'}]},
+ rokeya:{label:'Rokeya Sultana',id:'PT-2026-003',name:'Rokeya Sultana',age:74,sex:'Female',bloodGroup:'A+',district:'Khulna',hr:112,spo2:91,temp:38.4,battery:41,note:'Attention simulated profile',careNote:'Needs attention screening, recheck readings and inform doctor and family.',allergies:['Dust sensitivity recorded'],nextAppointment:'21 Dec 2026, 09:00 AM',doctor:{name:'Dr. Farhana Chowdhury',specialty:'Geriatric Medicine'},caregiver:{name:'Mst. Nasima Khatun',relation:'Trained caregiver'},emergencyContact:{name:'Farzana Ahmed',relation:'Daughter'},conditions:['Hypertension','Acid reflux'],prescription:{id:'SIM-RX-003',doctor:'Dr. Farhana Chowdhury',status:'Verified simulated doctor prescription',review:'20 Jan 2027'},medications:[{name:'Losartan 50 mg',time:'20:00',instruction:'1 tablet once daily after dinner for 30 days'},{name:'Omeprazole 20 mg',time:'07:30',instruction:'1 capsule once daily before breakfast for 14 days'}]}
 };
 var roles={
  doctor:{label:'Doctor View',desc:'Full readings, alerts, care profile and controls.',hide:[]},
@@ -12,10 +12,10 @@ var roles={
  relative:{label:'Family View',desc:'Plain condition summary, movement and emergency alerts only.',hide:['.simulation-panel','#projectPanel','#simulatorPanel']}
 };
 var I18N={
- en:{title:'Autonomous Wheelchair Dashboard',subtitle:'Safe Navigation and Remote Biomedical Monitoring',heart:'Heart Rate',temp:'Temperature',battery:'Battery',access:'Access and Live Link',userType:'User type',patient:'Patient',source:'Data source',movement:'Movement',careProfile:'Patient Care Profile',doctor:'Doctor',medication:'Medication Schedule',medicineReminder:'Medicine Reminder',alerts:'Alerts',systemStatus:'System Status',companion:'Companion AI Chat',send:'Send',live:'Live Connection',lost:'Connection Lost',dark:'Dark',light:'Light',simulated:'Simulated care data — screening only, not diagnosis.'},
- bn:{title:'স্বয়ংক্রিয় হুইলচেয়ার ড্যাশবোর্ড',subtitle:'নিরাপদ চলাচল ও দূরবর্তী স্বাস্থ্য পর্যবেক্ষণ',heart:'হৃদস্পন্দন',temp:'তাপমাত্রা',battery:'ব্যাটারি',access:'ব্যবহারকারী ও লাইভ সংযোগ',userType:'ব্যবহারকারীর ধরন',patient:'রোগী',source:'তথ্যের উৎস',movement:'চলাচল',careProfile:'রোগীর যত্নের তথ্য',doctor:'ডাক্তার',medication:'ওষুধের সময়সূচি',medicineReminder:'ওষুধের স্মরণ',alerts:'সতর্কতা',systemStatus:'সিস্টেমের অবস্থা',companion:'সঙ্গী AI চ্যাট',send:'পাঠান',live:'লাইভ সংযোগ',lost:'সংযোগ বিচ্ছিন্ন',dark:'ডার্ক',light:'লাইট',simulated:'সিমুলেটেড যত্নের তথ্য — শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।'}
+ en:{title:'Autonomous Wheelchair Dashboard',subtitle:'Safe Navigation and Remote Biomedical Monitoring',heart:'Heart Rate',temp:'Temperature',battery:'Battery',access:'Access and Live Link',userType:'User type',patient:'Patient',source:'Data source',movement:'Movement',careProfile:'Patient Care Profile',doctor:'Doctor',medication:'Medication Schedule',medicineReminder:'Medicine Reminder',alerts:'Alerts',systemStatus:'System Status',companion:'NOVA — Companion AI Chat',send:'Send',live:'Live Connection',lost:'Connection Lost',dark:'Dark',light:'Light',simulated:'Simulated care data — screening only, not diagnosis.',screening:'Screening',simLevel:'Simulated level',liveSim:'Live Simulation + Dashboard',liveSimHelp:'Change simulation data here. Dashboard cards, status, alerts and companion readings update together.',vitalsSim:'Vitals Simulator',vitalsHelp:'Change values to review the response. Companion readings update with the same values.',normalPreset:'Normal preset',attentionPreset:'Needs attention preset',feverPreset:'Fever preset (39°C)',chartNote:'Heart-rate history from simulator changes.',medicineNote:'Saved name and time only. No dose change.',projectInfo:'Project Information',chatHelp:'Chat in English, Bangla or Roman Bangla. Use a suggestion or type your own question.',previousChats:'Previous chats',newChat:'+ New chat',askPlaceholder:'Ask about condition, medicine, doctor or appointment…',connect:'Connect',disconnect:'Disconnect',bridgeHelp:'Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.',savedOnly:'Saved care information only'},
+ bn:{title:'স্বয়ংক্রিয় হুইলচেয়ার ড্যাশবোর্ড',subtitle:'নিরাপদ চলাচল ও দূরবর্তী স্বাস্থ্য পর্যবেক্ষণ',heart:'হৃদস্পন্দন',temp:'তাপমাত্রা',battery:'ব্যাটারি',access:'ব্যবহারকারী ও লাইভ সংযোগ',userType:'ব্যবহারকারীর ধরন',patient:'রোগী',source:'তথ্যের উৎস',movement:'চলাচল',careProfile:'রোগীর যত্নের তথ্য',doctor:'ডাক্তার',medication:'ওষুধের সময়সূচি',medicineReminder:'ওষুধের স্মরণ',alerts:'সতর্কতা',systemStatus:'সিস্টেমের অবস্থা',companion:'নোভা — সঙ্গী AI চ্যাট',send:'পাঠান',live:'লাইভ সংযোগ',lost:'সংযোগ বিচ্ছিন্ন',dark:'ডার্ক',light:'লাইট',simulated:'সিমুলেটেড যত্নের তথ্য — শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।',screening:'স্ক্রিনিং',simLevel:'সিমুলেটেড মাত্রা',liveSim:'লাইভ সিমুলেশন ও ড্যাশবোর্ড',liveSimHelp:'এখানে সিমুলেশনের তথ্য বদলান। কার্ড, অবস্থা, সতর্কতা ও সঙ্গীর তথ্য একসঙ্গে হালনাগাদ হবে।',vitalsSim:'শারীরিক তথ্যের সিমুলেটর',vitalsHelp:'প্রতিক্রিয়া দেখতে মান বদলান। সঙ্গীর তথ্যও একই মান অনুযায়ী বদলাবে।',normalPreset:'স্বাভাবিক প্রিসেট',attentionPreset:'মনোযোগ প্রয়োজন প্রিসেট',feverPreset:'জ্বরের প্রিসেট (৩৯°C)',chartNote:'সিমুলেটর পরিবর্তন থেকে হৃদস্পন্দনের ইতিহাস।',medicineNote:'শুধু সংরক্ষিত নাম ও সময়। ডোজ বদলানো যাবে না।',projectInfo:'প্রকল্পের তথ্য',chatHelp:'ইংরেজি, বাংলা বা রোমান বাংলায় কথা বলুন। পরামর্শ ব্যবহার করুন অথবা নিজের প্রশ্ন লিখুন।',previousChats:'আগের চ্যাট',newChat:'+ নতুন চ্যাট',askPlaceholder:'অবস্থা, ওষুধ, ডাক্তার বা সাক্ষাৎ সম্পর্কে জিজ্ঞাসা করুন…',connect:'সংযোগ করুন',disconnect:'সংযোগ বিচ্ছিন্ন করুন',bridgeHelp:'ব্রিজ থেকে প্রকৃত বার্তা এলেই Proteus ও হার্ডওয়্যার লাইভ সংযোগ দেখাবে। ব্রিজ না থাকলে সংযোগ বিচ্ছিন্ন থাকবে।',savedOnly:'শুধু সংরক্ষিত যত্নের তথ্য'}
 };
-var ctx={role:'doctor',patient:'A',source:'Browser simulation',connected:true,motion:'Stationary',lastUpdate:new Date(),lang:localStorage.getItem('dashLang')||'en',theme:localStorage.getItem('dashTheme')||'light'};
+var ctx={role:'doctor',patient:'farida',source:'Browser simulation',connected:true,motion:'Stationary',lastUpdate:new Date(),lang:localStorage.getItem('dashLang')||'en',theme:localStorage.getItem('dashTheme')||'light'};
 function profile(){return patients[ctx.patient];}
 ctx.profile=profile();
 window.dashboardContext=ctx;
@@ -29,13 +29,24 @@ function applyLangTheme(){
  document.querySelectorAll('[data-i18n]').forEach(function(n){n.textContent=t(n.dataset.i18n);});
  el('langToggle').textContent=ctx.lang==='bn'?'English':'বাংলা';
  el('themeToggle').textContent=ctx.theme==='dark'?t('light'):t('dark');
+ var bn=ctx.lang==='bn';
+ var roleNames=bn?['ডাক্তার','রোগী','যত্নকারী','আত্মীয় / পরিবার']:['Doctor','Patient','Caregiver','Relative / Family'];
+ Array.prototype.forEach.call(el('roleSelect').options,function(o,i){o.textContent=roleNames[i];});
+ var sourceNames=bn?['ব্রাউজার সিমুলেশন','Proteus ব্রিজ','প্রকৃত হার্ডওয়্যার']:['Browser simulation','Proteus bridge','Real hardware'];
+ Array.prototype.forEach.call(el('sourceSelect').options,function(o,i){o.textContent=sourceNames[i];});
+ el('chatInput').placeholder=t('askPlaceholder');
+ el('langToggle').setAttribute('aria-label',bn?'Switch dashboard language to English':'ড্যাশবোর্ডের ভাষা বাংলায় বদলান');
+ el('themeToggle').setAttribute('aria-label',bn?'ডার্ক বা লাইট মোড বদলান':'Switch dark or light mode');
+ el('themeToggle').setAttribute('aria-pressed',ctx.theme==='dark'?'true':'false');
+ document.title=t('title')+' — Group 2027.1.20';
  localStorage.setItem('dashLang',ctx.lang);localStorage.setItem('dashTheme',ctx.theme);
 }
 function renderCare(){
  var p=profile();
- el('carePatient').innerHTML='<strong>'+p.name+'</strong> · '+p.id+'<br>'+p.age+' yrs · '+p.sex+' · Blood '+p.bloodGroup+'<br><span class="muted">'+p.careNote+'</span><br><small>Allergy: '+p.allergies.join(', ')+'</small>';
- el('careDoctor').innerHTML='<strong>'+p.doctor.name+'</strong><br>'+p.doctor.specialty+'<br><span class="muted">Next: '+p.nextAppointment+'</span><br><small>Emergency: '+p.emergencyContact.name+' ('+p.emergencyContact.relation+')</small>';
- el('careMeds').innerHTML=p.medications.map(function(m){return '<div class="med-row"><strong>'+m.time+'</strong><span>'+m.name+'<small>'+m.instruction+'</small></span></div>';}).join('');
+ var bn=ctx.lang==='bn';
+ el('carePatient').innerHTML='<strong>'+p.name+'</strong> · '+p.id+'<br>'+p.age+(bn?' বছর':' yrs')+' · '+p.sex+' · '+(bn?'রক্ত ':'Blood ')+p.bloodGroup+' · '+p.district+'<br><span class="muted">'+p.careNote+'</span><br><small>'+(bn?'অ্যালার্জি: ':'Allergy: ')+p.allergies.join(', ')+'</small><br><small>'+(bn?'যত্নকারী: ':'Caregiver: ')+p.caregiver.name+'</small>';
+ el('careDoctor').innerHTML='<strong>'+p.doctor.name+'</strong><br>'+p.doctor.specialty+'<br><span class="muted">'+(bn?'পরবর্তী সাক্ষাৎ: ':'Next: ')+p.nextAppointment+'</span><br><small>'+(bn?'জরুরি যোগাযোগ: ':'Emergency: ')+p.emergencyContact.name+' ('+p.emergencyContact.relation+')</small>';
+ el('careMeds').innerHTML='<small>'+p.prescription.id+' · '+p.prescription.status+'<br>Condition: '+p.conditions.join(', ')+' · Review '+p.prescription.review+'</small>'+p.medications.map(function(m){return '<div class="med-row"><strong>'+m.time+'</strong><span>'+m.name+'<small>'+m.instruction+'</small></span></div>';}).join('');
  el('medicineText').textContent=p.medications[0].name+' · '+p.medications[0].time;
  el('patientNote').textContent=p.note;
 }
@@ -43,8 +54,8 @@ function render(){
  ctx.profile=profile();
  el('linkStatus').textContent=ctx.connected?t('live'):t('lost');
  el('linkStatus').className='link-status '+(ctx.connected?'live':'offline');
- el('linkSource').textContent=ctx.source+(ctx.connected?' connected':' disconnected');
- el('motionStatus').textContent=ctx.motion;
+ el('linkSource').textContent=(ctx.lang==='bn'?({'Browser simulation':'ব্রাউজার সিমুলেশন','Proteus bridge':'Proteus ব্রিজ','Real hardware':'প্রকৃত হার্ডওয়্যার'}[ctx.source]||ctx.source):ctx.source)+(ctx.connected?(ctx.lang==='bn'?' সংযুক্ত':' connected'):(ctx.lang==='bn'?' সংযোগ নেই':' disconnected'));
+ el('motionStatus').textContent=ctx.lang==='bn'?({'Stationary':'স্থির','Moving forward':'সামনে চলছে','Turning left':'বামে ঘুরছে','Turning right':'ডানে ঘুরছে','Emergency stopped':'জরুরি থামানো হয়েছে','Stopped — obstacle ahead':'থেমেছে — সামনে বাধা','Stopped — fall-like motion':'থেমেছে — পড়ে যাওয়ার মতো নড়াচড়া','Stopped — fallback active':'থেমেছে — ফলব্যাক সক্রিয়','Unknown — link offline':'অজানা — সংযোগ নেই'}[ctx.motion]||ctx.motion):ctx.motion;
  el('roleSummary').textContent=roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc;
  document.body.dataset.role=ctx.role;
  ['.simulation-panel','#projectPanel','#simulatorPanel'].forEach(function(sel){document.querySelectorAll(sel).forEach(function(n){n.style.display='';});});
@@ -61,7 +72,7 @@ el('langToggle').addEventListener('click',function(){ctx.lang=ctx.lang==='bn'?'e
 el('themeToggle').addEventListener('click',function(){ctx.theme=ctx.theme==='dark'?'light':'dark';render();});
 el('roleSelect').addEventListener('change',function(){ctx.role=this.value;render();});
 el('patientSelect').addEventListener('change',function(){setPatient(this.value);});
-el('sourceSelect').addEventListener('change',function(){ctx.source=this.value;ctx.connected=this.value==='Browser simulation';el('bridgeRow').style.display=this.value==='Browser simulation'?'none':'flex';render();});
+el('sourceSelect').addEventListener('change',function(){ctx.source=this.value;ctx.connected=this.value==='Browser simulation';ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';el('bridgeRow').style.display=this.value==='Browser simulation'?'none':'flex';render();});
 var socket=null;
 el('connectBridge').addEventListener('click',function(){
  var url=el('bridgeUrl').value.trim();
@@ -76,7 +87,8 @@ el('connectBridge').addEventListener('click',function(){
     if(d.motion)ctx.motion=d.motion;ctx.connected=true;render();}catch(e){}};
  }catch(e){ctx.connected=false;render();}
 });
-el('disconnectBridge').addEventListener('click',function(){if(socket)socket.close();ctx.connected=false;ctx.motion='Unknown — link offline';render();});
+el('disconnectBridge').addEventListener('click',function(){if(socket)socket.close();ctx.connected=ctx.source==='Browser simulation';ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';render();});
+el('bridgeUrl').addEventListener('input',function(){el('connectBridge').disabled=!this.value.trim();el('connectBridge').setAttribute('aria-disabled',this.value.trim()?'false':'true');});
 document.addEventListener('simulation-state',function(e){
  if(ctx.source==='Browser simulation')ctx.connected=true;
  var d=e.detail.decision;
@@ -84,13 +96,16 @@ document.addEventListener('simulation-state',function(e){
  else if(d==='OBSTACLE STOP')ctx.motion='Stopped — obstacle ahead';
  else if(d==='FALL-LIKE MOTION')ctx.motion='Stopped — fall-like motion';
  else if(d==='ESP32 FALLBACK')ctx.motion='Stopped — fallback active';
+ else if(e.detail.motion)ctx.motion=e.detail.motion;
  render();
 });
 [['simForward','Moving forward'],['simLeft','Turning left'],['simRight','Turning right'],['simReset','Stationary']].forEach(function(pair){
  el(pair[0]).addEventListener('click',function(){
   var d=window.simulationState&&window.simulationState.decision;
-  ctx.motion=(d&&d!=='SYSTEM NORMAL'&&pair[0]!=='simReset')?'Movement blocked — '+d.toLowerCase():pair[1];render();
+  ctx.motion=pair[0]==='simReset'?'Stationary':(d&&d!=='SYSTEM NORMAL'?'Movement blocked — '+d.toLowerCase():pair[1]);render();
  });
 });
+window.refreshDashboardAccess=render;
+window.setDashboardMotion=function(m){ctx.motion=m;render();};
 render();
 })();
