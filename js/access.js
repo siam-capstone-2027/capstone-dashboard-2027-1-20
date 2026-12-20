@@ -6,7 +6,7 @@ var patients={
  C:{label:'Patient C',hr:112,spo2:91,temp:38.4,battery:41,medicine:'Medicine C · 20:00',note:'Attention simulated profile'}
 };
 var roles={
- doctor:{label:'Doctor View',desc:'Full telemetry, alerts, simulation controls and technical evidence.',hide:[]},
+ doctor:{label:'Doctor View',desc:'Full live readings, alerts, simulation controls and technical evidence.',hide:[]},
  patient:{label:'Patient View',desc:'Simple condition, medicine and companion support.',hide:['.simulation-panel','#projectPanel']},
  caregiver:{label:'Caregiver View',desc:'Medicine, alerts, movement and daily care actions.',hide:['#projectPanel']},
  relative:{label:'Family View',desc:'Plain condition summary, movement and emergency alerts only.',hide:['.simulation-panel','#projectPanel','#simulatorPanel']}
