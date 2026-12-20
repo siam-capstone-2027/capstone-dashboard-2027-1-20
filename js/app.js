@@ -168,11 +168,11 @@
     if(!chat.title || chat.title==='New chat'){
       chat.title=q.trim().slice(0,48);
     }
-    var r=companion.reply(q);
-    addMsg(r.text,'bot');
-    chat.messages.push({who:'bot', text:r.text, ts:Date.now()});
-    chat.updatedAt=Date.now();
-    saveChats(); renderHistory(); renderAlerts();
+    var finish=function(text){addMsg(text,'bot');chat.messages.push({who:'bot',text:text,ts:Date.now()});chat.updatedAt=Date.now();saveChats();renderHistory();renderAlerts();};
+    if(window.hybridNova){
+      var prof=window.dashboardContext&&window.dashboardContext.profile;
+      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
+    }else finish(companion.reply(q).text);
   }
   document.getElementById('chatForm').addEventListener('submit',function(e){
     e.preventDefault();
@@ -216,7 +216,7 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
-  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,motion:e.detail.motion,profile:e.detail.profile});companion.alerts=[];update(false);renderAlerts();});
+  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});companion.alerts=[];update(false);renderAlerts();});
   window.refreshDashboardVitals=function(){update(false);};
   window.dashboardCompanion=companion;
   document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision==='SYSTEM NORMAL'){companion.alerts=[];renderAlerts();}else{ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });

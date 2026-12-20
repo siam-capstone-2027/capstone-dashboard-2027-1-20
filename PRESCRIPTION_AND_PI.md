@@ -14,7 +14,7 @@
 - Text PDFs in varied layouts are parsed locally.
 - Patient, doctor, condition, medicine, strength, dose, frequency, timing, duration and instruction are extracted.
 - Confidence, missing fields, patient mismatch and allergy or condition conflicts are shown.
-- Scanned image PDFs need OCR. Current parser returns a clear OCR-needed error instead of guessing.
+- Scanned image PDFs need manual verification. Current parser returns a clear error instead of guessing.
 - Handwriting is not verified.
 
 ## Raspberry Pi easy connect
@@ -27,3 +27,5 @@
 - Secure token is saved in `~/.config/nova/token`.
 - Pi client reconnects with backoff.
 - SSE and WebSocket telemetry are supported by backend.
+
+Hybrid cloud and on-device behaviour is documented in HYBRID_NOVA.md.

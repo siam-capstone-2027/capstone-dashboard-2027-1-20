@@ -22,19 +22,23 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from generate_dataset import ALLERGIES, CONDITIONS, generate
+from live_link import Hub
 from prescription import compare_live, extract_pdf_text, parse_prescription
+import auth as authmod
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "patients.sqlite3"))
 GZ_PATH = Path(os.environ.get("DATASET_GZ", ROOT / "data" / "patients.sqlite3.gz"))
 LOCK = threading.Lock()
 SUBSCRIBERS: list[dict] = []
+LIVE_HUBS: dict[str, Hub] = {}
 
 DEV_TOKENS = {
-    "dev-doctor-token": {"role": "doctor", "subject": "DOC-00001"},
-    "dev-caregiver-token": {"role": "caregiver", "subject": "CG-000001"},
+    "dev-doctor-token": {"role": "doctor", "subject": "DOC-00001", "patient_id": "PAT-000001"},
+    "dev-caregiver-token": {"role": "caregiver", "subject": "CG-000001", "patient_id": "PAT-000001"},
     "dev-patient-token": {"role": "patient", "subject": "PAT-000001"},
     "dev-relative-token": {"role": "relative", "subject": "PAT-000001"},
+    "dev-admin-token": {"role": "admin", "subject": "ADMIN-001"},
 }
 
 
@@ -58,11 +62,12 @@ def connect() -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys=ON")
     con.execute("PRAGMA journal_mode=WAL")
+    authmod.ensure_auth_tables(con)
     return con
 
 
 def _ensure_prescription_tables():
-    con=sqlite3.connect(DB_PATH);con.execute("""CREATE TABLE IF NOT EXISTS prescriptions(id INTEGER PRIMARY KEY,patient_id INTEGER,doctor_id INTEGER,condition_text TEXT,issued_date TEXT,review_date TEXT,status TEXT,source TEXT,confidence REAL)""");con.execute("""CREATE TABLE IF NOT EXISTS prescription_uploads(id INTEGER PRIMARY KEY,patient_id INTEGER,status TEXT,parsed_json TEXT,sha256 TEXT,created_at TEXT,verified_by TEXT)""");con.commit();con.close()
+    con=sqlite3.connect(DB_PATH);con.execute("""CREATE TABLE IF NOT EXISTS prescriptions(id INTEGER PRIMARY KEY,patient_id INTEGER,doctor_id INTEGER,condition_text TEXT,issued_date TEXT,review_date TEXT,status TEXT,source TEXT,confidence REAL)""");con.execute("""CREATE TABLE IF NOT EXISTS sync_events(id TEXT PRIMARY KEY,patient_id INTEGER,type TEXT,payload_json TEXT,created_at TEXT,received_at TEXT)""");con.execute("""CREATE TABLE IF NOT EXISTS wheelchair_assignments(device_id TEXT PRIMARY KEY,patient_id INTEGER,patient_public_id TEXT,assigned_by_role TEXT,assigned_at TEXT,version INTEGER)""");con.execute("""CREATE TABLE IF NOT EXISTS prescription_uploads(id INTEGER PRIMARY KEY,patient_id INTEGER,status TEXT,parsed_json TEXT,sha256 TEXT,created_at TEXT,verified_by TEXT)""");con.commit();con.close()
 
 def tokens() -> dict:
     raw = os.environ.get("API_TOKENS_JSON", "")
@@ -72,7 +77,7 @@ def tokens() -> dict:
             return data if isinstance(data, dict) else {}
         except json.JSONDecodeError:
             return {}
-    if os.environ.get("ALLOW_DEV_TOKENS", "1") == "1":
+    if os.environ.get("ALLOW_DEV_TOKENS", "0") == "1":
         return DEV_TOKENS
     return {}
 
@@ -87,8 +92,15 @@ def patient_payload(row: sqlite3.Row, role: str) -> dict:
     d["allergies"] = expand_mask(d.pop("allergy_mask"), ALLERGIES)
     d["simulated"] = True
     if role == "relative":
-        for key in ["email", "phone_masked", "emergency_note"]:
+        for key in ["email", "phone_masked", "emergency_note", "allergies", "doctor_id", "caregiver_id"]:
             d.pop(key, None)
+    elif role == "caregiver":
+        d.pop("email", None)
+    elif role == "patient":
+        for key in ["doctor_id", "caregiver_id"]: d.pop(key, None)
+    elif role == "device":
+        keep={"public_id","name","hr","spo2","temp_c","battery","motion_status","connection_status","conditions","allergies","simulated","doctor_name","caregiver_name"}
+        d={k:v for k,v in d.items() if k in keep}
     return d
 
 
@@ -103,10 +115,33 @@ def get_patient(con: sqlite3.Connection, public_id: str):
         WHERE p.public_id=?""", (public_id,)).fetchone()
 
 
-def can_access(auth: dict, patient_public_id: str) -> bool:
-    if auth["role"] in {"doctor", "caregiver"}:
-        return True
-    return auth.get("subject") == patient_public_id
+def can_access(auth: dict, patient_public_id: str, con=None) -> bool:
+    if auth["role"] == "admin": return True
+    if auth.get("patient_id") == patient_public_id: return True
+    if auth["role"] in {"patient", "relative", "device"}: return auth.get("subject") == patient_public_id
+    if con is not None and auth["role"] in {"doctor", "caregiver"}:
+        row=get_patient(con, patient_public_id)
+        if not row: return False
+        return auth.get("subject") in {row["doctor_public_id"], row["caregiver_public_id"]}
+    # Legacy dev tokens are scoped to first simulated patient.
+    return patient_public_id == "PAT-000001"
+
+DEVICE_ID = os.environ.get("WHEELCHAIR_DEVICE_ID", "WC-2027.1.20-001")
+def get_assignment(con):
+    row=con.execute("SELECT * FROM wheelchair_assignments WHERE device_id=?",(DEVICE_ID,)).fetchone()
+    if row:return dict(row)
+    patient=con.execute("SELECT id,public_id FROM patients ORDER BY id LIMIT 1").fetchone()
+    if not patient:return None
+    now=datetime.now(timezone.utc).isoformat()
+    con.execute("INSERT INTO wheelchair_assignments VALUES (?,?,?,?,?,1)",(DEVICE_ID,patient["id"],patient["public_id"],"doctor",now));con.commit()
+    return {"device_id":DEVICE_ID,"patient_id":patient["id"],"patient_public_id":patient["public_id"],"assigned_by_role":"doctor","assigned_at":now,"version":1}
+def binding_error(con,data):
+    a=get_assignment(con)
+    if not a:return "no_assignment"
+    if data.get("device_id") and data.get("device_id")!=a["device_id"]:return "device_mismatch"
+    if data.get("patient_id") and data.get("patient_id")!=a["patient_public_id"]:return "patient_mismatch"
+    if data.get("assignment_version") not in (None,"") and int(data.get("assignment_version"))!=int(a["version"]):return "assignment_version_mismatch"
+    return None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -121,9 +156,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", os.environ.get("CORS_ORIGIN", "*"))
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+        origin=self.headers.get("Origin",""); allowed=[x.strip() for x in os.environ.get("CORS_ORIGINS","https://siam-capstone-2027.github.io,http://127.0.0.1:8000,http://localhost:8000").split(",") if x.strip()]
+        if origin in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin); self.send_header("Vary", "Origin")
+        self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.send_header("Cache-Control", "no-store"); self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-ID, X-Patient-ID, X-Assignment-Version")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
 
@@ -135,6 +173,12 @@ class Handler(BaseHTTPRequestHandler):
         token = header[7:].strip() if header.lower().startswith("bearer ") else ""
         if not token:
             token = parse_qs(urlparse(self.path).query).get("token", [""])[0]
+        if token:
+            con=connect()
+            try:
+                session=authmod.authenticate(con, token)
+                if session: return session
+            finally: con.close()
         return tokens().get(token)
 
     def require_auth(self):
@@ -143,6 +187,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(401, {"error": "unauthorized", "message": "Valid role token required"})
         return auth
 
+    def require_permission(self, auth, permission):
+        if not authmod.can(auth, permission):
+            self.send_json(403, {"error": "forbidden", "permission": permission}); return False
+        return True
+    def client_ip(self): return self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
     def body_json(self) -> dict:
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0:
@@ -156,19 +205,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"status": "ok", "simulated": True, "time": datetime.now(timezone.utc).isoformat()})
         if path == "/ws/telemetry":
             return self.websocket(q)
+        if path == "/api/auth/permissions":
+            return self.send_json(200, {"roles": {r: sorted(v) for r,v in authmod.PERMISSIONS.items()}, "simulated_demo_accounts": os.environ.get("DEMO_AUTH")=="1"})
         auth = self.require_auth()
         if not auth:
             return
         con = connect()
         try:
             if path == "/api/summary":
+                if not self.require_permission(auth,"summary:read"): return
                 counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
                           for t in ["patients", "doctors", "caregivers", "relatives", "medications", "prescriptions", "telemetry"]}
                 return self.send_json(200, {"simulated": True, "real_patients": 0, "counts": counts,
                                             "role": auth["role"]})
+            if path == "/api/auth/me":
+                return self.send_json(200, {"account": auth, "permissions": sorted(authmod.PERMISSIONS.get(auth["role"],[]))})
+            if path == "/api/admin/audit":
+                if not self.require_permission(auth,"audit:read"): return
+                rows=con.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200").fetchall(); return self.send_json(200,{"items":[dict(r) for r in rows]})
+            if path == "/api/admin/accounts":
+                if auth["role"]!="admin": return self.send_json(403,{"error":"admin_required"})
+                rows=con.execute("SELECT id,username,role,subject,patient_public_id,device_id,active,failed_logins,locked_until,simulated,created_at FROM accounts ORDER BY id").fetchall(); return self.send_json(200,{"items":[dict(r) for r in rows]})
+            if path == "/api/wheelchair":
+                a=get_assignment(con)
+                if a and not can_access(auth,a["patient_public_id"],con): return self.send_json(403,{"error":"patient_scope_forbidden"})
+                row=get_patient(con,a["patient_public_id"]) if a else None
+                return self.send_json(200,{"mode":"single_wheelchair","assignment":a,"patient":patient_payload(row,auth["role"]) if row else None,"role":auth["role"]})
             if path == "/api/patients":
-                if auth["role"] in {"patient", "relative"}:
-                    row = get_patient(con, auth["subject"])
+                if auth["role"] != "admin":
+                    pid=auth.get("patient_id") or (get_assignment(con) or {}).get("patient_public_id")
+                    row = get_patient(con, pid) if pid and can_access(auth,pid,con) else None
                     return self.send_json(200, {"items": [patient_payload(row, auth["role"])] if row else [], "total": 1 if row else 0})
                 limit = min(max(int(q.get("limit", ["25"])[0]), 1), 100)
                 offset = max(int(q.get("offset", ["0"])[0]), 0)
@@ -197,11 +263,15 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/patients/"):
                 parts = path.split("/")
                 public_id = parts[3]
-                if not can_access(auth, public_id):
+                if not can_access(auth, public_id, con):
                     return self.send_json(403, {"error": "forbidden"})
                 row = get_patient(con, public_id)
                 if not row:
                     return self.send_json(404, {"error": "patient_not_found"})
+                if len(parts) == 5 and parts[4] == "essential":
+                    payload=patient_payload(row,auth["role"]); meds=[dict(m) for m in con.execute("SELECT * FROM medications WHERE patient_id=? ORDER BY schedule,medicine",(row["id"],))]
+                    rx=con.execute("SELECT * FROM prescriptions WHERE patient_id=? AND status LIKE 'verified%' ORDER BY id DESC LIMIT 1",(row["id"],)).fetchone()
+                    return self.send_json(200,{"device_id":DEVICE_ID,"assignment_version":(get_assignment(con) or {}).get("version",1),"patient_id":public_id,"profile":payload,"verified_prescription":{**(dict(rx) if rx else {}),"status":"verified","version":rx["id"] if rx else 1},"medications":meds,"doctor":{"name":row["doctor_name"],"specialty":row["doctor_specialty"]},"caregiver":{"name":row["caregiver_name"]},"relative":{"name":row["relative_name"],"relationship":row["relative_relationship"]},"allergies":payload.get("allergies",[]),"reminders":meds,"recent_context":[],"emergency":{"note":payload.get("emergency_note","")},"voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},"version":rx["id"] if rx else 1})
                 if len(parts) == 5 and parts[4] == "medications":
                     meds = con.execute("""SELECT m.*, d.public_id prescriber_public_id, d.name prescriber_name
                         FROM medications m JOIN doctors d ON d.id=m.prescriber_doctor_id
@@ -216,6 +286,7 @@ class Handler(BaseHTTPRequestHandler):
                     "SELECT * FROM medications WHERE patient_id=? ORDER BY schedule, medicine", (row["id"],))]
                 return self.send_json(200, payload)
             if path == "/api/doctors":
+                if not self.require_permission(auth,"doctor:read"): return
                 limit = min(max(int(q.get("limit", ["25"])[0]), 1), 100)
                 offset = max(int(q.get("offset", ["0"])[0]), 0)
                 rows = con.execute("SELECT * FROM doctors ORDER BY id LIMIT ? OFFSET ?", (limit, offset)).fetchall()
@@ -234,22 +305,37 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path.rstrip("/")
+        if path in {"/api/auth/login","/api/auth/refresh"}:
+            try: data=self.body_json()
+            except Exception: return self.send_json(400,{"error":"invalid_json"})
+            con=connect()
+            try:
+                if path.endswith("login"):
+                    result,error=authmod.login(con,data.get("username",""),data.get("password",""),self.client_ip(),self.headers.get("User-Agent",""))
+                    if error: return self.send_json(429 if error in {"rate_limited","account_locked"} else 401,{"error":error,"message":"Login failed. Check username and password."})
+                    return self.send_json(200,result)
+                result=authmod.refresh(con,data.get("refresh_token",""),self.client_ip(),self.headers.get("User-Agent",""))
+                return self.send_json(200 if result else 401,result or {"error":"refresh_expired_or_revoked"})
+            finally: con.close()
         auth = self.require_auth()
         if not auth:
             return
         if path.startswith("/api/patients/") and path.endswith("/prescriptions/parse"):
+            if not self.require_permission(auth,"prescription:upload"): return
             public_id=path.split("/")[3]
-            if not can_access(auth,public_id):return self.send_json(403,{"error":"forbidden"})
+            if not can_access(auth,public_id,con):return self.send_json(403,{"error":"forbidden"})
             length=int(self.headers.get("Content-Length","0") or 0);raw=self.rfile.read(length)
             con=connect()
             try:
                 row=get_patient(con,public_id)
                 if not row:return self.send_json(404,{"error":"patient_not_found"})
+                err=binding_error(con,{"device_id":self.headers.get("X-Device-ID"),"patient_id":public_id,"assignment_version":self.headers.get("X-Assignment-Version")})
+                if err:return self.send_json(409,{"error":err,"message":"Prescription does not match assigned wheelchair patient."})
                 patient=patient_payload(row,auth["role"]);text=extract_pdf_text(raw)
-                if len(text)<20:return self.send_json(422,{"error":"no_extractable_text","message":"Scanned PDF needs OCR. Upload text PDF or verify manually."})
+                if len(text)<20:return self.send_json(422,{"error":"no_extractable_text","message":"Upload a text PDF or verify manually."})
                 parsed=parse_prescription(text,patient);parsed["live_comparison"]=compare_live(parsed,{"hr":row["hr"],"spo2":row["spo2"],"temp":row["temp_c"]})
                 cur=con.execute("INSERT INTO prescription_uploads(patient_id,status,parsed_json,sha256,created_at,verified_by) VALUES (?,?,?,?,?,?)",(row["id"],"pending_verification",json.dumps(parsed),parsed["sha256"],datetime.now(timezone.utc).isoformat(),""));con.commit()
-                return self.send_json(201,{"upload_id":cur.lastrowid,"patient_id":public_id,**parsed})
+                return self.send_json(201,{"upload_id":cur.lastrowid,"device_id":DEVICE_ID,"patient_id":public_id,**parsed})
             except Exception as exc:return self.send_json(400,{"error":"prescription_parse_failed","message":str(exc)})
             finally:con.close()
         try:
@@ -258,9 +344,64 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "invalid_json", "message": str(exc)})
         con = connect()
         try:
+            if path in {"/api/auth/logout","/api/auth/logout-all"}:
+                if "account_id" not in auth: return self.send_json(400,{"error":"session_required"})
+                authmod.logout(con,auth,path.endswith("logout-all")); return self.send_json(200,{"status":"logged_out"})
+            if path == "/api/admin/accounts":
+                if auth["role"]!="admin": return self.send_json(403,{"error":"admin_required"})
+                try:
+                    aid=authmod.create_account(con,data["username"],data["password"],data["role"],data.get("subject"),data.get("patient_id"),data.get("device_id"),simulated=bool(data.get("simulated",True)))
+                except Exception as exc: return self.send_json(400,{"error":str(exc)})
+                authmod.audit(con,auth.get("username"),auth["role"],"account.create",data["username"],"success",self.client_ip())
+                return self.send_json(201,{"id":aid,"username":data["username"].lower(),"role":data["role"]})
+            if path.startswith("/api/admin/accounts/") and path.endswith("/revoke-sessions"):
+                if auth["role"]!="admin": return self.send_json(403,{"error":"admin_required"})
+                aid=int(path.split("/")[4]);con.execute("UPDATE sessions SET revoked=1 WHERE account_id=?",(aid,));con.commit();authmod.audit(con,auth.get("username"),auth["role"],"account.revoke_sessions",str(aid),"success",self.client_ip());return self.send_json(200,{"status":"sessions_revoked"})
+            if path == "/api/wheelchair/assignment":
+                if auth["role"] not in {"doctor","admin"}:return self.send_json(403,{"error":"doctor_or_admin_confirmation_required"})
+                if not data.get("confirm"):return self.send_json(409,{"error":"confirmation_required"})
+                public_id=str(data.get("patient_id",""));row=get_patient(con,public_id)
+                if not row:return self.send_json(404,{"error":"patient_not_found"})
+                old=get_assignment(con);version=int(old["version"])+1 if old else 1;now=datetime.now(timezone.utc).isoformat()
+                con.execute("INSERT INTO wheelchair_assignments VALUES (?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET patient_id=excluded.patient_id,patient_public_id=excluded.patient_public_id,assigned_by_role=excluded.assigned_by_role,assigned_at=excluded.assigned_at,version=excluded.version",(DEVICE_ID,row["id"],public_id,auth["role"],now,version));con.commit()
+                authmod.audit(con,auth.get("username"),auth["role"],"wheelchair.assignment",public_id,"success",self.client_ip(),{"version":version})
+                return self.send_json(200,{"mode":"single_wheelchair","assignment":get_assignment(con),"patient":patient_payload(row,auth["role"])})
+            if path == "/api/ai/reply":
+                if not self.require_permission(auth,"ai:use"): return
+                msg=str(data.get("message","")); ctx=data.get("context",{}); ess=ctx.get("essential",{}) if isinstance(ctx,dict) else {}
+                low=msg.lower(); meds=ess.get("medications") or []
+                if any(x in low for x in ["chest pain","ambulance","emergency","cannot breathe"]):
+                    reply="I am treating this as urgent. Please stay still. I will raise an emergency alert now. Call emergency help immediately if symptoms are severe."
+                elif any(x in low for x in ["increase dose","double dose","change medicine","diagnose"]):
+                    reply="I cannot diagnose or change medicine dose. Please follow the verified prescription and ask your doctor."
+                elif any(x in low for x in ["medicine","medication","tablet","osudh"]):
+                    reply=("Your verified routine includes "+", ".join(str(m.get("medicine") or m.get("name"))+" "+str(m.get("strength",""))+" at "+str(m.get("schedule") or m.get("time","")) for m in meds[:4])+". I will remind you on time.") if meds else "No verified medicine routine is saved yet. I will not invent one without a doctor prescription."
+                elif any(x in low for x in ["doctor","appointment"]):
+                    doc=(ess.get("doctor") or {}).get("name","your doctor"); reply=f"I am here with you. Your saved doctor is {doc}. Tell me if you want an appointment reminder."
+                else:
+                    reply="I am NOVA, here with you. Tell me how you are feeling, or ask about your verified medicine, doctor or appointment."
+                return self.send_json(200,{"reply":reply,"source":"cloud","identity":"NOVA","tone":"warm professional woman companion"})
+            if path == "/api/sync/events":
+                if not self.require_permission(auth,"sync:write"): return
+                public_id=data.get("patient_id","")
+                err=binding_error(con,data)
+                if err:return self.send_json(409,{"error":err})
+                if public_id and not can_access(auth,public_id,con): return self.send_json(403,{"error":"forbidden"})
+                row=get_patient(con,public_id) if public_id else None; accepted=[]
+                for ev in data.get("events",[])[:200]:
+                    eid=str(ev.get("id","")); typ=str(ev.get("type","event"))
+                    if not eid or typ not in {"event","chat","reminder","telemetry","prescription_pending"}: continue
+                    # Idempotent: duplicate IDs are accepted once, stored once.
+                    con.execute("INSERT OR IGNORE INTO sync_events VALUES (?,?,?,?,?,?)",(eid,row["id"] if row else None,typ,json.dumps(ev.get("payload",{})),str(ev.get("created_at","")),datetime.now(timezone.utc).isoformat()))
+                    accepted.append(eid)
+                con.commit(); essential=None
+                if row:
+                    payload=patient_payload(row,auth["role"]); meds=[dict(m) for m in con.execute("SELECT * FROM medications WHERE patient_id=? ORDER BY schedule,medicine",(row["id"],))]
+                    rx=con.execute("SELECT * FROM prescriptions WHERE patient_id=? AND status LIKE 'verified%' ORDER BY id DESC LIMIT 1",(row["id"],)).fetchone()
+                    essential={"device_id":DEVICE_ID,"assignment_version":(get_assignment(con) or {}).get("version",1),"patient_id":public_id,"profile":payload,"verified_prescription":{**(dict(rx) if rx else {}),"status":"verified","version":rx["id"] if rx else 1},"medications":meds,"doctor":{"name":row["doctor_name"],"specialty":row["doctor_specialty"]},"caregiver":{"name":row["caregiver_name"]},"relative":{"name":row["relative_name"],"relationship":row["relative_relationship"]},"allergies":payload.get("allergies",[]),"reminders":meds,"recent_context":[],"emergency":{"note":payload.get("emergency_note","")},"voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},"version":rx["id"] if rx else 1}
+                return self.send_json(200,{"accepted":accepted,"essential":essential,"status":"Synced","conflict_rule":"verified_prescription_wins"})
             if path == "/api/patients":
-                if auth["role"] != "doctor":
-                    return self.send_json(403, {"error": "doctor_role_required"})
+                if not self.require_permission(auth,"patient:create"): return
                 next_id = con.execute("SELECT COALESCE(MAX(id),0)+1 FROM patients").fetchone()[0]
                 public_id = data.get("public_id") or f"PAT-{next_id:06d}"
                 conditions = data.get("conditions", [])
@@ -278,9 +419,9 @@ class Handler(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send_json(201, patient_payload(get_patient(con, public_id), auth["role"]))
             if path.startswith("/api/patients/") and path.endswith("/medications"):
-                if auth["role"] != "doctor":
-                    return self.send_json(403, {"error": "doctor_role_required"})
+                if not self.require_permission(auth,"medication:create"): return
                 public_id = path.split("/")[3]
+                if not can_access(auth,public_id,con): return self.send_json(403,{"error":"forbidden"})
                 row = get_patient(con, public_id)
                 if not row:
                     return self.send_json(404, {"error": "patient_not_found"})
@@ -296,7 +437,7 @@ class Handler(BaseHTTPRequestHandler):
                 med = con.execute("SELECT * FROM medications WHERE id=?", (cur.lastrowid,)).fetchone()
                 return self.send_json(201, dict(med))
             if path.startswith("/api/prescription-uploads/") and path.endswith("/confirm"):
-                if auth["role"] not in {"doctor","caregiver"}:return self.send_json(403,{"error":"doctor_or_caregiver_verification_required"})
+                if not self.require_permission(auth,"prescription:verify"): return
                 upload_id=int(path.split("/")[3]);up=con.execute("SELECT * FROM prescription_uploads WHERE id=?",(upload_id,)).fetchone()
                 if not up:return self.send_json(404,{"error":"upload_not_found"})
                 if up["status"]!="pending_verification":return self.send_json(409,{"error":"already_decided"})
@@ -305,14 +446,20 @@ class Handler(BaseHTTPRequestHandler):
                     con.execute("UPDATE prescription_uploads SET status='rejected',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit();return self.send_json(200,{"status":"rejected"})
                 if parsed.get("warnings") and not data.get("acknowledge_warnings"):return self.send_json(409,{"error":"warnings_need_acknowledgement","warnings":parsed["warnings"]})
                 patient=con.execute("SELECT * FROM patients WHERE id=?",(up["patient_id"],)).fetchone()
+                err=binding_error(con,{**data,"patient_id":patient["public_id"]})
+                if err:return self.send_json(409,{"error":err})
                 for m in parsed["medications"]:
                     con.execute("""INSERT INTO medications(patient_id,medicine,strength,purpose,schedule,schedule_label,prescriber_doctor_id,start_date,review_date,adherence_percent,instruction) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",(patient["id"],m["medicine"],m["strength"],parsed.get("condition","Verified prescription"),m["timing"] or "08:00",m["frequency"] or "Verified schedule",patient["doctor_id"],datetime.now(timezone.utc).date().isoformat(),"",100,m["instruction"] or "Take only as verified prescription states."))
                 con.execute("INSERT INTO prescriptions(patient_id,doctor_id,condition_text,issued_date,review_date,status,source,confidence) VALUES (?,?,?,?,?,?,?,?)",(patient["id"],patient["doctor_id"],parsed.get("condition",""),parsed.get("date",""),"","verified_upload","pdf_upload",parsed.get("confidence",0)))
                 con.execute("UPDATE prescription_uploads SET status='verified',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit()
                 return self.send_json(200,{"status":"verified","medications_added":len(parsed["medications"])})
             if path == "/api/telemetry":
+                if not self.require_permission(auth,"telemetry:write"): return
+                if auth["role"]=="device" and auth.get("device_id") and data.get("device_id")!=auth["device_id"]: return self.send_json(403,{"error":"device_scope_forbidden"})
+                err=binding_error(con,data)
+                if err:return self.send_json(409,{"error":err})
                 public_id = data.get("patient_id", "")
-                if not can_access(auth, public_id):
+                if not can_access(auth, public_id, con):
                     return self.send_json(403, {"error": "forbidden"})
                 row = get_patient(con, public_id)
                 if not row:
@@ -344,19 +491,20 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.require_auth()
         if not auth:
             return
-        if auth["role"] not in {"doctor", "caregiver"}:
+        if auth["role"] not in {"doctor", "caregiver", "admin"}:
             return self.send_json(403, {"error": "forbidden"})
         if not path.startswith("/api/patients/"):
             return self.send_json(404, {"error": "not_found"})
         public_id = path.split("/")[3]
         data = self.body_json()
         allowed = {"name", "age", "district", "mobility", "risk_level", "emergency_note",
-                   "hr", "spo2", "temp_c", "battery", "motion_status", "connection_status"}
+                   "hr", "spo2", "temp_c", "battery", "motion_status", "connection_status"} if auth["role"] in {"doctor","admin"} else {"district","mobility","emergency_note","motion_status","connection_status"}
         updates = {k: v for k, v in data.items() if k in allowed}
         if not updates:
             return self.send_json(400, {"error": "no_allowed_fields"})
         con = connect()
         try:
+            if not can_access(auth,public_id,con): return self.send_json(403,{"error":"forbidden"})
             sql = "UPDATE patients SET " + ", ".join(f"{k}=?" for k in updates) + " WHERE public_id=?"
             cur = con.execute(sql, list(updates.values()) + [public_id])
             con.commit()
@@ -368,12 +516,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def sse(self, auth, q):
         public_id = q.get("patient_id", [auth.get("subject", "")])[0]
-        if not can_access(auth, public_id):
+        if not can_access(auth, public_id, con):
             return self.send_json(403, {"error": "forbidden"})
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Access-Control-Allow-Origin", os.environ.get("CORS_ORIGIN", "*"))
+        origin=self.headers.get("Origin",""); allowed=[x.strip() for x in os.environ.get("CORS_ORIGINS","https://siam-capstone-2027.github.io,http://127.0.0.1:8000,http://localhost:8000").split(",") if x.strip()]
+        if origin in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin); self.send_header("Vary", "Origin")
+        self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.send_header("Cache-Control", "no-store"); self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         self.end_headers()
         sub = {"patient_id": public_id, "queue": []}
         with LOCK:
@@ -398,8 +549,9 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.require_auth()
         if not auth:
             return
-        public_id = q.get("patient_id", [auth.get("subject", "")])[0]
-        if not can_access(auth, public_id):
+        public_id = q.get("patient_id", [auth.get("patient_id") or auth.get("subject", "")])[0]
+        con=connect(); ok=can_access(auth, public_id, con); con.close()
+        if not ok:
             return self.send_json(403, {"error": "forbidden"})
         key = self.headers.get("Sec-WebSocket-Key")
         if not key:
@@ -414,14 +566,15 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             SUBSCRIBERS.append(sub)
         try:
-            self.ws_send({"type": "ready", "patient_id": public_id, "status": "Live Connection"})
+            hub = LIVE_HUBS.setdefault(public_id, Hub())
+            self.ws_send(hub.snapshot())
             self.connection.settimeout(0.2)
             deadline = time.time() + float(q.get("seconds", ["3600"])[0])
             while time.time() < deadline:
                 with LOCK:
                     events, sub["queue"] = sub["queue"], []
                 for event in events:
-                    self.ws_send({"type": "telemetry", "data": event})
+                    self.ws_send(event)
                 try:
                     frame = self.rfile.read(2)
                     if frame and len(frame) == 2 and (frame[0] & 0x0F) == 8:
@@ -440,6 +593,14 @@ class Handler(BaseHTTPRequestHandler):
                                 payload[i] ^= mask[i % 4]
                         if (frame[0] & 0x0F) == 9:
                             self.ws_send_raw(0x8A, bytes(payload))
+                        elif (frame[0] & 0x0F) == 1 and payload:
+                            try:
+                                control = json.loads(bytes(payload).decode("utf-8"))
+                            except (ValueError, UnicodeDecodeError):
+                                control = None
+                            hub = LIVE_HUBS.setdefault(public_id, Hub())
+                            for reply in hub.handle(control):
+                                self.ws_send(reply)
                 except TimeoutError:
                     pass
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -464,10 +625,18 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def publish(event: dict) -> None:
+    """Assign a Live Link sequence number and queue the sealed packet."""
+    payload = {k: v for k, v in event.items() if k not in ("patient_id",)}
+    if "temp" not in payload and payload.get("temp_c") is not None:
+        payload["temp"] = payload["temp_c"]
+    if "motion" not in payload and payload.get("motion_status"):
+        payload["motion"] = payload["motion_status"]
     with LOCK:
+        hub = LIVE_HUBS.setdefault(event["patient_id"], Hub())
+        packet = hub.publish(payload)
         for sub in SUBSCRIBERS:
             if sub["patient_id"] == event["patient_id"]:
-                sub["queue"].append(event)
+                sub["queue"].append(packet)
 
 
 def main() -> None:

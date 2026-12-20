@@ -171,3 +171,7 @@ html[lang="bn"] body{line-height:1.68}html[lang="bn"] .topbar h1,html[lang="bn"]
 @media(max-width:900px){.topbar{grid-template-columns:1fr;align-items:stretch}.header-tools{justify-content:space-between}.link-box{align-items:flex-start}.link-meta{align-items:flex-start;text-align:left}}
 @media(max-width:620px){.topbar{padding:15px}.brand-lockup{align-items:flex-start;gap:12px}.brand-mark{flex-basis:46px;width:46px;height:46px;border-radius:15px}.brand-mark:before{left:11px;right:11px;top:21px}.brand-mark span{left:10px;bottom:8px}.eyebrow{font-size:11px}.subtitle{font-size:14px}.header-tools{display:grid;grid-template-columns:1fr;gap:10px}.header-actions{order:2;width:100%}.header-actions .toggle-btn{flex:1}.link-box{order:1;width:100%}.card,.panel{border-radius:18px;padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.card:hover,.panel:hover,button:hover,.floating-ai:hover{transform:none!important}}
+.assigned-patient{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--accent-soft)}
+.assigned-patient strong{font-size:18px}.assigned-patient small{color:var(--muted)}
+.assignment-setup{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:16px}
+.assignment-setup summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}

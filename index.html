@@ -19,7 +19,7 @@
   </div>
   <div class="header-tools">
     <div class="header-actions" aria-label="Dashboard display controls"><button id="langToggle" type="button" class="toggle-btn">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn">Dark</button></div>
-    <div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><span class="link-meta"><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small></span></div>
+    <div class="link-box"><span id="hybridMode" class="link-status live">Cloud AI</span><span class="link-meta"><small id="hybridStatus">Synced</small><small>Whisper and Piper stay on device</small></span></div><div class="link-box"><span id="linkStatus" class="link-status live">Live Connection</span><span class="link-meta"><small id="linkSource">Browser simulation connected</small><small id="linkUpdated"></small><small id="linkLatency"></small></span></div>
   </div>
 </header>
 
@@ -37,7 +37,7 @@
       <p id="roleSummary" class="muted"></p>
       <div class="access-grid">
         <label><span data-i18n="userType">User type</span> <select id="roleSelect" aria-label="User type"><option value="doctor">Doctor</option><option value="patient">Patient</option><option value="caregiver">Caregiver</option><option value="relative">Relative / Family</option></select></label>
-        <label><span data-i18n="patient">Patient</span> <select id="patientSelect" aria-label="Patient"><option value="farida">Farida Begum</option><option value="monir">Monir Hossain</option><option value="rokeya">Rokeya Sultana</option></select></label>
+        <div class="assigned-patient"><span data-i18n="patient">Assigned patient</span><strong id="assignedPatient">Farida Begum</strong><small id="wheelchairBinding">Wheelchair WC-2027.1.20-001 · One active patient</small></div>
         <label><span data-i18n="source">Data source</span> <select id="sourceSelect" aria-label="Data source"><option>Browser simulation</option><option>Proteus bridge</option><option>Real hardware</option></select></label>
         <div><strong data-i18n="movement">Movement</strong><strong>:</strong> <span id="motionStatus">Stationary</span><br><small id="patientNote" class="muted"></small></div>
       </div>
@@ -46,7 +46,7 @@
         <button id="connectBridge" type="button" data-i18n="connect">Connect</button>
         <button id="disconnectBridge" type="button" data-i18n="disconnect">Disconnect</button>
       </div>
-      <p class="muted small" data-i18n="bridgeHelp">Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.</p>
+      <details class="assignment-setup" open><summary>Secure account login</summary><p class="muted small">Sign in once. Session restores automatically and role view locks to your account. Demo accounts are simulated and enabled only by backend environment settings.</p><div class="bridge-row"><input id="authUsername" type="text" autocomplete="username" placeholder="Username" aria-label="Username"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginBtn" type="button">Sign in</button><button id="logoutBtn" type="button" style="display:none">Sign out</button></div><p id="authStatus" class="muted" aria-live="polite">Not signed in.</p></details><details id="assignmentSetup" class="assignment-setup"><summary>Wheelchair patient setup</summary><p class="muted small">This single wheelchair stays bound to one active patient. Doctor, patient, caregiver and relative all view the same patient. Only doctor or admin confirmation can change assignment.</p><div class="bridge-row"><select id="assignmentPatient" aria-label="Patient to assign"><option value="farida">Farida Begum</option><option value="monir">Monir Hossain</option><option value="rokeya">Rokeya Sultana</option></select><label><input id="assignmentConfirm" type="checkbox"> I confirm this assignment change</label><button id="applyAssignment" type="button">Assign to wheelchair</button></div><p id="assignmentStatus" class="muted" aria-live="polite"></p></details><p class="muted small" data-i18n="bridgeHelp">Auto-connect starts immediately for Proteus, Pi and hardware. Live Connection appears only after a verified snapshot or telemetry packet. Gaps are resent automatically. No bridge means Connection Lost.</p>
     </article>
     <article class="panel care-panel">
       <h2 data-i18n="careProfile">Patient Care Profile</h2>
@@ -176,9 +176,10 @@
 
 <script src="js/phrases.js?v=20261220i"></script>
 <script src="js/companion.js?v=20261220i"></script>
-<script src="js/app.js?v=20261220i"></script>
+<script src="js/hybrid.js?v=20261220k"></script><script src="js/app.js?v=20261220k"></script>
 <script src="js/simulation.js?v=20261220i"></script>
-<script src="js/access.js?v=20261220i"></script>
-<script src="js/state-sync.js?v=20261220i"></script><script src="js/prescription.js?v=20261220j"></script>
+<script src="js/live-link.js?v=20261220l"></script>
+<script src="js/single-wheelchair.js?v=20261220m"></script><script src="js/access.js?v=20261220m"></script>
+<script src="js/state-sync.js?v=20261220i"></script><script src="js/prescription.js?v=20261220j"></script><script src="js/auth.js?v=20261220n"></script>
 </body>
 </html>

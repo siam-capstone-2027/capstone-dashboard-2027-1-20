@@ -1,0 +1,18 @@
+const assert=require('assert');const fs=require('fs');const path=require('path');
+const SW=require('../js/single-wheelchair.js');
+let a=SW.createAssignment('farida','PT-2026-001','doctor',null);
+assert.strictEqual(a.device_id,'WC-2027.1.20-001');assert.strictEqual(a.version,1);
+['patient','caregiver','relative'].forEach(r=>assert.throws(()=>SW.createAssignment('monir','PT-2026-002',r,a),/Only doctor or admin/));
+let b=SW.createAssignment('monir','PT-2026-002','admin',a);assert.strictEqual(b.version,2);
+assert.strictEqual(SW.validateBinding(SW.stamp({hr:75},b),b).ok,true);
+assert.strictEqual(SW.validateBinding({device_id:'OTHER',patient_id:b.patient_id},b).reason,'device_mismatch');
+assert.strictEqual(SW.validateBinding({device_id:b.device_id,patient_id:'PT-2026-001'},b).reason,'patient_mismatch');
+assert.strictEqual(SW.validateBinding({device_id:b.device_id,patient_id:b.patient_id,assignment_version:1},b).reason,'assignment_version_mismatch');
+['doctor','patient','caregiver','relative'].forEach(r=>{assert.strictEqual(SW.PERMISSIONS[r].viewPatient,true,r+' same patient')});
+assert.strictEqual(SW.PERMISSIONS.relative.verifyPrescription,false);
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+assert(!html.includes('id="patientSelect"'),'normal patient switching removed');
+assert(html.includes('id="assignedPatient"')&&html.includes('id="assignmentSetup"'));
+const access=fs.readFileSync(path.join(__dirname,'..','js','access.js'),'utf8');
+assert(access.includes('validateBinding')&&access.includes('assignmentSetup'));
+console.log('single wheelchair tests passed');

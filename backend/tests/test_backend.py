@@ -91,19 +91,48 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(history["items"][0]["hr"], 81)
 
+    def test_hybrid_cloud_ai_essential_and_sync_no_duplicate(self):
+        status, ess = self.call("GET", "/api/patients/PAT-000001/essential", "dev-doctor-token")
+        self.assertEqual(status, 200); self.assertEqual(ess["voice"]["whisper"], "local")
+        self.assertEqual(ess["verified_prescription"]["status"], "verified")
+        status, ai = self.call("POST", "/api/ai/reply", "dev-patient-token", {"message": "medicine time", "context": {"essential": ess}})
+        self.assertEqual(status, 200); self.assertEqual(ai["source"], "cloud")
+        payload = {"patient_id": "PAT-000001", "events": [{"id": "offline-1", "type": "chat", "payload": {"message": "hi"}}]}
+        self.assertEqual(self.call("POST", "/api/sync/events", "dev-patient-token", payload)[1]["accepted"], ["offline-1"])
+        self.assertEqual(self.call("POST", "/api/sync/events", "dev-patient-token", payload)[1]["accepted"], ["offline-1"])
+        con = app.connect(); count = con.execute("SELECT COUNT(*) FROM sync_events WHERE id='offline-1'").fetchone()[0]; con.close()
+        self.assertEqual(count, 1)
+
+    def test_single_wheelchair_assignment_roles_same_patient(self):
+        for token in ["dev-doctor-token","dev-patient-token","dev-caregiver-token","dev-relative-token"]:
+            status,data=self.call("GET","/api/wheelchair",token)
+            self.assertEqual(status,200);self.assertEqual(data["mode"],"single_wheelchair")
+            self.assertEqual(data["assignment"]["patient_public_id"],"PAT-000001")
+            self.assertEqual(data["patient"]["public_id"],"PAT-000001")
+        self.assertEqual(self.call("POST","/api/wheelchair/assignment","dev-caregiver-token",{"patient_id":"PAT-000002","confirm":True})[0],403)
+        self.assertEqual(self.call("POST","/api/wheelchair/assignment","dev-doctor-token",{"patient_id":"PAT-000002"})[0],409)
+        status,data=self.call("POST","/api/wheelchair/assignment","dev-admin-token",{"patient_id":"PAT-000002","confirm":True})
+        self.assertEqual(status,200);self.assertEqual(data["assignment"]["version"],2)
+        self.assertEqual(self.call("POST","/api/telemetry","dev-caregiver-token",{"device_id":data["assignment"]["device_id"],"patient_id":"PAT-000001","assignment_version":2,"hr":80})[0],409)
+        # restore for other tests
+        self.call("POST","/api/wheelchair/assignment","dev-doctor-token",{"patient_id":"PAT-000001","confirm":True})
+
     def test_websocket_ready_frame(self):
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
             sock.sendall((f"GET /ws/telemetry?patient_id=PAT-000001&token=dev-doctor-token&seconds=2 HTTP/1.1\r\n"
                           f"Host: 127.0.0.1:{self.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                           "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
             data = b""
-            while b"Live Connection" not in data and len(data) < 8192:
+            while b"snapshot" not in data and len(data) < 8192:
                 chunk = sock.recv(4096)
                 if not chunk:
                     break
                 data += chunk
             self.assertIn(b"101", data)
-            self.assertIn(b"Live Connection", data)
+            # Live Link: immediate sequenced snapshot with CRC on connect.
+            self.assertIn(b'"type": "snapshot"', data)
+            self.assertIn(b'"seq":', data)
+            self.assertIn(b'"crc":', data)
 
 
 if __name__ == "__main__":

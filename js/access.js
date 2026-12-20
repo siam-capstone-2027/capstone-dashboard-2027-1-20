@@ -15,7 +15,10 @@ var I18N={
  en:{title:'Autonomous Wheelchair Dashboard',subtitle:'Safe Navigation and Remote Biomedical Monitoring',heart:'Heart Rate',temp:'Temperature',battery:'Battery',access:'Access and Live Link',userType:'User type',patient:'Patient',source:'Data source',movement:'Movement',careProfile:'Patient Care Profile',doctor:'Doctor',medication:'Medication Schedule',medicineReminder:'Medicine Reminder',alerts:'Alerts',systemStatus:'System Status',companion:'NOVA — Companion AI Chat',send:'Send',live:'Live Connection',lost:'Connection Lost',dark:'Dark',light:'Light',simulated:'Simulated care data — screening only, not diagnosis.',screening:'Screening',simLevel:'Simulated level',liveSim:'Live Simulation + Dashboard',liveSimHelp:'Change simulation data here. Dashboard cards, status, alerts and companion readings update together.',vitalsSim:'Vitals Simulator',vitalsHelp:'Change values to review the response. Companion readings update with the same values.',normalPreset:'Normal preset',attentionPreset:'Needs attention preset',feverPreset:'Fever preset (39°C)',chartNote:'Heart-rate history from simulator changes.',medicineNote:'Saved name and time only. No dose change.',projectInfo:'Project Information',chatHelp:'Chat in English, Bangla or Roman Bangla. Use a suggestion or type your own question.',previousChats:'Previous chats',newChat:'+ New chat',askPlaceholder:'Ask about condition, medicine, doctor or appointment…',connect:'Connect',disconnect:'Disconnect',bridgeHelp:'Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.',savedOnly:'Saved care information only'},
  bn:{title:'স্বয়ংক্রিয় হুইলচেয়ার ড্যাশবোর্ড',subtitle:'নিরাপদ চলাচল ও দূরবর্তী স্বাস্থ্য পর্যবেক্ষণ',heart:'হৃদস্পন্দন',temp:'তাপমাত্রা',battery:'ব্যাটারি',access:'ব্যবহারকারী ও লাইভ সংযোগ',userType:'ব্যবহারকারীর ধরন',patient:'রোগী',source:'তথ্যের উৎস',movement:'চলাচল',careProfile:'রোগীর যত্নের তথ্য',doctor:'ডাক্তার',medication:'ওষুধের সময়সূচি',medicineReminder:'ওষুধের স্মরণ',alerts:'সতর্কতা',systemStatus:'সিস্টেমের অবস্থা',companion:'নোভা — সঙ্গী AI চ্যাট',send:'পাঠান',live:'লাইভ সংযোগ',lost:'সংযোগ বিচ্ছিন্ন',dark:'ডার্ক',light:'লাইট',simulated:'সিমুলেটেড যত্নের তথ্য — শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।',screening:'স্ক্রিনিং',simLevel:'সিমুলেটেড মাত্রা',liveSim:'লাইভ সিমুলেশন ও ড্যাশবোর্ড',liveSimHelp:'এখানে সিমুলেশনের তথ্য বদলান। কার্ড, অবস্থা, সতর্কতা ও সঙ্গীর তথ্য একসঙ্গে হালনাগাদ হবে।',vitalsSim:'শারীরিক তথ্যের সিমুলেটর',vitalsHelp:'প্রতিক্রিয়া দেখতে মান বদলান। সঙ্গীর তথ্যও একই মান অনুযায়ী বদলাবে।',normalPreset:'স্বাভাবিক প্রিসেট',attentionPreset:'মনোযোগ প্রয়োজন প্রিসেট',feverPreset:'জ্বরের প্রিসেট (৩৯°C)',chartNote:'সিমুলেটর পরিবর্তন থেকে হৃদস্পন্দনের ইতিহাস।',medicineNote:'শুধু সংরক্ষিত নাম ও সময়। ডোজ বদলানো যাবে না।',projectInfo:'প্রকল্পের তথ্য',chatHelp:'ইংরেজি, বাংলা বা রোমান বাংলায় কথা বলুন। পরামর্শ ব্যবহার করুন অথবা নিজের প্রশ্ন লিখুন।',previousChats:'আগের চ্যাট',newChat:'+ নতুন চ্যাট',askPlaceholder:'অবস্থা, ওষুধ, ডাক্তার বা সাক্ষাৎ সম্পর্কে জিজ্ঞাসা করুন…',connect:'সংযোগ করুন',disconnect:'সংযোগ বিচ্ছিন্ন করুন',bridgeHelp:'ব্রিজ থেকে প্রকৃত বার্তা এলেই Proteus ও হার্ডওয়্যার লাইভ সংযোগ দেখাবে। ব্রিজ না থাকলে সংযোগ বিচ্ছিন্ন থাকবে।',savedOnly:'শুধু সংরক্ষিত যত্নের তথ্য'}
 };
-var ctx={role:'doctor',patient:'farida',source:'Browser simulation',connected:true,motion:'Stationary',lastUpdate:new Date(),lang:localStorage.getItem('dashLang')||'en',theme:localStorage.getItem('dashTheme')||'light'};
+var savedAssignment=null;try{savedAssignment=JSON.parse(localStorage.getItem('dashWheelchairAssignment')||'null')}catch(e){}
+var assignment=(savedAssignment&&patients[savedAssignment.patient_key]&&savedAssignment.device_id===window.SingleWheelchair.DEVICE_ID)?savedAssignment:window.SingleWheelchair.createAssignment('farida',patients.farida.id,'doctor',null);
+localStorage.setItem('dashWheelchairAssignment',JSON.stringify(assignment));
+var ctx={role:'doctor',patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:'Browser simulation',connected:true,motion:'Stationary',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:localStorage.getItem('dashLang')||'en',theme:localStorage.getItem('dashTheme')||'light'};
 function profile(){return patients[ctx.patient];}
 ctx.profile=profile();
 window.dashboardContext=ctx;
@@ -55,48 +58,101 @@ function render(){
  el('linkStatus').textContent=ctx.connected?t('live'):t('lost');
  el('linkStatus').className='link-status '+(ctx.connected?'live':'offline');
  el('linkSource').textContent=(ctx.lang==='bn'?({'Browser simulation':'ব্রাউজার সিমুলেশন','Proteus bridge':'Proteus ব্রিজ','Real hardware':'প্রকৃত হার্ডওয়্যার'}[ctx.source]||ctx.source):ctx.source)+(ctx.connected?(ctx.lang==='bn'?' সংযুক্ত':' connected'):(ctx.lang==='bn'?' সংযোগ নেই':' disconnected'));
+ el('linkLatency').textContent=ctx.connected?((ctx.latencyMs!=null?'Delay '+ctx.latencyMs+' ms':'Delay —')+(ctx.rttMs!=null?' · RTT '+ctx.rttMs+' ms':'')+(ctx.lastSeq!=null?' · Seq '+ctx.lastSeq:'')):(ctx.stale?'Stale data — reconnecting':'Reconnecting automatically');
  el('motionStatus').textContent=ctx.lang==='bn'?({'Stationary':'স্থির','Moving forward':'সামনে চলছে','Turning left':'বামে ঘুরছে','Turning right':'ডানে ঘুরছে','Emergency stopped':'জরুরি থামানো হয়েছে','Stopped — obstacle ahead':'থেমেছে — সামনে বাধা','Stopped — fall-like motion':'থেমেছে — পড়ে যাওয়ার মতো নড়াচড়া','Stopped — fallback active':'থেমেছে — ফলব্যাক সক্রিয়','Unknown — link offline':'অজানা — সংযোগ নেই'}[ctx.motion]||ctx.motion):ctx.motion;
- el('roleSummary').textContent=roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc;
+ el('assignedPatient').textContent=profile().label+' · '+profile().id;el('wheelchairBinding').textContent='Wheelchair '+ctx.deviceId+' · One active patient · Assignment v'+ctx.assignmentVersion;el('assignmentPatient').value=ctx.patient;el('assignmentSetup').style.display=window.SingleWheelchair.PERMISSIONS[ctx.role].changeAssignment?'':'none';el('roleSummary').textContent=roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc+(ctx.bindingWarning?' · '+ctx.bindingWarning:'');
  document.body.dataset.role=ctx.role;
  ['.simulation-panel','#projectPanel','#simulatorPanel'].forEach(function(sel){document.querySelectorAll(sel).forEach(function(n){n.style.display='';});});
  roles[ctx.role].hide.forEach(function(sel){document.querySelectorAll(sel).forEach(function(n){n.style.display='none';});});
  renderCare();applyLangTheme();stamp();
  document.dispatchEvent(new CustomEvent('dashboard-context',{detail:ctx}));
 }
-function setPatient(key){
- ctx.patient=key;var p=profile();
+function setPatient(key,confirmedRole){
+ assignment=window.SingleWheelchair.createAssignment(key,patients[key].id,confirmedRole||ctx.role,assignment);
+ localStorage.setItem('dashWheelchairAssignment',JSON.stringify(assignment));
+ ctx.patient=key;ctx.patientId=assignment.patient_id;ctx.deviceId=assignment.device_id;ctx.assignment=assignment;ctx.assignmentVersion=assignment.version;ctx.bindingWarning='';
+ var p=profile();
  [['hrRange',p.hr],['spo2Range',p.spo2],['tempRange',p.temp],['batteryRange',p.battery]].forEach(function(pair){var n=el(pair[0]);n.value=pair[1];n.dispatchEvent(new Event('input',{bubbles:true}));});
  render();
 }
 el('langToggle').addEventListener('click',function(){ctx.lang=ctx.lang==='bn'?'en':'bn';render();});
 el('themeToggle').addEventListener('click',function(){ctx.theme=ctx.theme==='dark'?'light':'dark';render();});
 el('roleSelect').addEventListener('change',function(){ctx.role=this.value;render();});
-el('patientSelect').addEventListener('change',function(){setPatient(this.value);});
-el('sourceSelect').addEventListener('change',function(){ctx.source=this.value;ctx.connected=this.value==='Browser simulation';ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';el('bridgeRow').style.display=this.value==='Browser simulation'?'none':'flex';render();});
-var socket=null;
-el('connectBridge').addEventListener('click',function(){
- var url=el('bridgeUrl').value.trim();
- if(!url){ctx.connected=false;render();return;}
- try{
-  if(socket)socket.close();socket=new WebSocket(url);
-  socket.onopen=function(){ctx.connected=true;render();};
-  socket.onclose=function(){ctx.connected=false;ctx.motion='Unknown — link offline';render();};
-  socket.onerror=function(){ctx.connected=false;render();};
-  socket.onmessage=function(ev){try{var d=JSON.parse(ev.data);
-    [['hrRange',d.hr],['spo2Range',d.spo2],['tempRange',d.temp],['batteryRange',d.battery]].forEach(function(pair){if(pair[1]!=null){var n=el(pair[0]);n.value=pair[1];n.dispatchEvent(new Event('input',{bubbles:true}));}});
-    if(d.motion)ctx.motion=d.motion;ctx.connected=true;render();}catch(e){}};
- }catch(e){ctx.connected=false;render();}
+el('applyAssignment').addEventListener('click',function(){
+ if(!el('assignmentConfirm').checked){el('assignmentStatus').textContent='Tick confirmation before changing the assigned patient.';return;}
+ try{setPatient(el('assignmentPatient').value,ctx.role);el('assignmentConfirm').checked=false;el('assignmentStatus').textContent='Assigned '+profile().label+' to '+ctx.deviceId+'. All roles now view this same patient.';document.dispatchEvent(new CustomEvent('wheelchair-assignment',{detail:assignment}));}
+ catch(e){el('assignmentStatus').textContent=e.message;}
 });
-el('disconnectBridge').addEventListener('click',function(){if(socket)socket.close();ctx.connected=ctx.source==='Browser simulation';ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';render();});
+var liveClient=null;
+var localHub=window.LiveLink?new window.LiveLink.Hub({session:'browser-simulation'}):null;
+var localReceiver=window.LiveLink?new window.LiveLink.Receiver({onApply:function(state,packet){ctx.connected=true;ctx.stale=false;ctx.latencyMs=0;ctx.rttMs=0;ctx.lastSeq=packet.seq;},onGap:function(){}}):null;
+function applyBridgeState(d){
+ var binding=window.SingleWheelchair.validateBinding(d,assignment);
+ if(!binding.ok){ctx.bindingWarning='Ignored mismatched data: '+binding.reason;ctx.connected=false;render();return;}
+ ctx.bindingWarning='';
+ /* Atomic: write every value first, then notify once in the same frame. */
+ var pairs=[['hrRange',d.hr],['spo2Range',d.spo2],['tempRange',d.temp],['batteryRange',d.battery]];
+ var changed=[];
+ pairs.forEach(function(pair){if(pair[1]!=null){el(pair[0]).value=pair[1];changed.push(pair[0]);}});
+ if(d.motion)ctx.motion=d.motion;
+ ctx.connected=true;ctx.stale=false;
+ changed.forEach(function(id){el(id).dispatchEvent(new Event('input',{bubbles:true}));});
+ render();
+}
+function ensureLiveClient(){
+ if(liveClient||!window.LiveLink)return liveClient;
+ liveClient=new window.LiveLink.Client({
+  onState:applyBridgeState,
+  onStatus:function(st){
+   ctx.latencyMs=st.latencyMs;ctx.rttMs=st.rttMs;ctx.lastSeq=st.lastSeq;ctx.stale=st.stale;
+   if(ctx.source!=='Browser simulation'){
+    ctx.connected=st.connected;
+    if(st.stale)ctx.motion='Unknown — link offline';
+   }
+   render();
+  }
+ });
+ window.dashboardLiveClient=liveClient;
+ return liveClient;
+}
+function autoConnectBridge(){
+ var url=el('bridgeUrl').value.trim()||localStorage.getItem('dashBridgeUrl')||'ws://nova-pi.local:8765';
+ el('bridgeUrl').value=url;
+ localStorage.setItem('dashBridgeUrl',url);
+ ctx.connected=false;ctx.stale=false;ctx.motion='Unknown — link offline';render();
+ var client=ensureLiveClient();
+ if(client)client.connect(url);
+}
+el('sourceSelect').addEventListener('change',function(){
+ ctx.source=this.value;
+ localStorage.setItem('dashSource',ctx.source);
+ el('bridgeRow').style.display=this.value==='Browser simulation'?'none':'flex';
+ if(this.value==='Browser simulation'){
+  if(liveClient)liveClient.disconnect();
+  ctx.connected=true;ctx.stale=false;ctx.motion='Stationary';render();
+ }else{
+  autoConnectBridge();
+ }
+});
+el('connectBridge').addEventListener('click',function(){autoConnectBridge();});
+el('disconnectBridge').addEventListener('click',function(){
+ if(liveClient)liveClient.disconnect();
+ ctx.connected=ctx.source==='Browser simulation';ctx.stale=false;
+ ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';render();
+});
 el('bridgeUrl').addEventListener('input',function(){el('connectBridge').disabled=!this.value.trim();el('connectBridge').setAttribute('aria-disabled',this.value.trim()?'false':'true');});
 document.addEventListener('simulation-state',function(e){
- if(ctx.source==='Browser simulation')ctx.connected=true;
+ if(ctx.source!=='Browser simulation')return;
  var d=e.detail.decision;
  if(d==='EMERGENCY STOP')ctx.motion='Emergency stopped';
  else if(d==='OBSTACLE STOP')ctx.motion='Stopped — obstacle ahead';
  else if(d==='FALL-LIKE MOTION')ctx.motion='Stopped — fall-like motion';
  else if(d==='ESP32 FALLBACK')ctx.motion='Stopped — fallback active';
  else if(e.detail.motion)ctx.motion=e.detail.motion;
+ if(localHub&&localReceiver){
+  var packet=localHub.publish(window.SingleWheelchair.stamp({hr:+el('hrRange').value,spo2:+el('spo2Range').value,temp:+el('tempRange').value,battery:+el('batteryRange').value,motion:ctx.motion,decision:d},assignment));
+  localReceiver.receive(packet);
+ }else{ctx.connected=true;}
  render();
 });
 [['simForward','Moving forward'],['simLeft','Turning left'],['simRight','Turning right'],['simReset','Stationary']].forEach(function(pair){
@@ -106,6 +162,14 @@ document.addEventListener('simulation-state',function(e){
  });
 });
 window.refreshDashboardAccess=render;
+var savedSource=localStorage.getItem('dashSource');
+var savedUrl=localStorage.getItem('dashBridgeUrl');
+if(savedUrl)el('bridgeUrl').value=savedUrl;
+if(savedSource&&savedSource!=='Browser simulation'){
+ ctx.source=savedSource;el('sourceSelect').value=savedSource;
+ el('bridgeRow').style.display='flex';
+ setTimeout(autoConnectBridge,0);
+}
 window.setDashboardMotion=function(m){ctx.motion=m;render();};
 render();
 })();

@@ -14,7 +14,8 @@ setTimeout(()=>{
  check('refresh order simulation access vitals',state.indexOf('refreshSimulation')<state.indexOf('refreshDashboardAccess')&&state.indexOf('refreshDashboardAccess')<state.indexOf('refreshDashboardVitals'));
  check('vitals presets dispatch input for simulation sync',/preset\(hr,spo2,temp\)[\s\S]*dispatchEvent\(new Event\('input'/.test(app));
  check('patient switch dispatches slider input',/setPatient[\s\S]*dispatchEvent\(new Event\('input'/.test(access));
- check('bridge messages dispatch slider input',/socket\.onmessage[\s\S]*dispatchEvent\(new Event\('input'/.test(access));
+ check('bridge messages dispatch slider input atomically',/applyBridgeState[\s\S]*dispatchEvent\(new Event\('input'/.test(access));
+ check('bridge auto-connects on source select and load',/autoConnectBridge\(\);/.test(access)&&/setTimeout\(autoConnectBridge,0\)/.test(access));
  check('source switch resets stale motion',/sourceSelect[\s\S]*Unknown — link offline/.test(access));
  check('simulation exposes refresh and motion',/refreshSimulation=publish/.test(sim)&&/motion:motion/.test(sim));
  check('access exposes refresh',/refreshDashboardAccess=render/.test(access));
