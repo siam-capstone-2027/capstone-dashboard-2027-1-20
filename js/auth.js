@@ -67,6 +67,7 @@
     var chatLog = el('chatLog'); if (chatLog) chatLog.innerHTML = '';
     var history = el('chatHistory'); if (history) history.innerHTML = '';
     var chat = el('chatColumn');
+    document.body.classList.remove('chat-open');
     if (chat) { chat.classList.remove('floating-open'); chat.setAttribute('aria-hidden', 'true'); }
     var floating = el('floatingAi');
     if (floating) floating.setAttribute('aria-expanded', 'false');

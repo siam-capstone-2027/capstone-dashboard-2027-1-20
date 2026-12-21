@@ -88,6 +88,7 @@ el('applyAssignment').addEventListener('click',function(){
  catch(e){el('assignmentStatus').textContent=e.message;}
 });
 var liveClient=null;
+var browserSimulationConnected=ctx.source==='Browser simulation';
 var localHub=window.LiveLink?new window.LiveLink.Hub({session:'browser-simulation'}):null;
 var localReceiver=window.LiveLink?new window.LiveLink.Receiver({onApply:function(state,packet){ctx.connected=true;ctx.stale=false;ctx.latencyMs=0;ctx.rttMs=0;ctx.lastSeq=packet.seq;},onGap:function(){}}):null;
 function applyBridgeState(d){
@@ -121,7 +122,17 @@ function ensureLiveClient(){
  window.dashboardLiveClient=liveClient;
  return liveClient;
 }
+function connectBrowserSimulation(){
+ if(liveClient)liveClient.disconnect();
+ browserSimulationConnected=true;
+ ctx.connected=true;ctx.stale=false;ctx.latencyMs=0;ctx.rttMs=0;
+ if(ctx.motion==='Unknown — link offline')ctx.motion='Stationary';
+ el('piStatus').textContent='Browser simulation connected.';
+ render();
+ if(typeof window.refreshSimulation==='function')window.refreshSimulation(true);
+}
 function autoConnectBridge(){
+ if(ctx.source==='Browser simulation'){connectBrowserSimulation();return;}
  var cfg=window.NovaConfig?window.NovaConfig.get():ctx.config;
  var url=(cfg&&cfg.liveLinkUrl)||el('bridgeUrl').value.trim()||'ws://nova-pi.local:8765';
  el('bridgeUrl').value=url;
@@ -143,8 +154,7 @@ function applyConnectionConfig(cfg){
   ctx.source=label;
   el('sourceSelect').value=label;
   if(label==='Browser simulation'){
-   if(liveClient)liveClient.disconnect();
-   ctx.connected=true;ctx.stale=false;ctx.motion='Stationary';render();
+   connectBrowserSimulation();
   }else{
    autoConnectBridge();
   }
@@ -157,8 +167,7 @@ el('sourceSelect').addEventListener('change',function(){
  ctx.source=this.value;
  if(window.NovaConfig)window.NovaConfig.setRuntime({sourceMode:this.value});
  if(this.value==='Browser simulation'){
-  if(liveClient)liveClient.disconnect();
-  ctx.connected=true;ctx.stale=false;ctx.motion='Stationary';render();
+  connectBrowserSimulation();
  }else{
   autoConnectBridge();
  }
@@ -175,12 +184,16 @@ document.addEventListener('nova-config',function(e){
 });
 el('disconnectBridge').addEventListener('click',function(){
  if(liveClient)liveClient.disconnect();
- ctx.connected=ctx.source==='Browser simulation';ctx.stale=false;
- ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';el('piStatus').textContent=ctx.connected?'Browser simulation is active. Live Link is disconnected.':'Live Link disconnected. Reconnecting stops until Reconnect is pressed.';render();
+ browserSimulationConnected=false;
+ ctx.connected=false;ctx.stale=false;ctx.latencyMs=null;ctx.rttMs=null;ctx.lastSeq=null;
+ ctx.motion='Unknown — link offline';
+ el('piStatus').textContent=ctx.source==='Browser simulation'?'Browser simulation disconnected. Press Connect to reconnect immediately.':'Live Link disconnected. Reconnecting stops until Connect is pressed.';
+ render();
 });
 el('bridgeUrl').addEventListener('input',function(){el('connectBridge').disabled=!this.value.trim();el('connectBridge').setAttribute('aria-disabled',this.value.trim()?'false':'true');});
 document.addEventListener('simulation-state',function(e){
  if(ctx.source!=='Browser simulation')return;
+ if(!browserSimulationConnected){ctx.connected=false;ctx.stale=false;ctx.motion='Unknown — link offline';render();return;}
  var d=e.detail.decision;
  if(d==='EMERGENCY STOP')ctx.motion='Emergency stopped';
  else if(d==='OBSTACLE STOP')ctx.motion='Stopped — obstacle ahead';

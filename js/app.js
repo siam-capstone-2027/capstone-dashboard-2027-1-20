@@ -247,11 +247,13 @@
   var chatColumn=document.querySelector('.chat-column');
   function setChatOpen(open){
     chatColumn.classList.toggle('floating-open', open);
+    document.body.classList.toggle('chat-open', open);
     floatingAi.setAttribute('aria-expanded', open?'true':'false');
     floatingAi.setAttribute('aria-label', open?'Close AI chatbot':'Open AI chatbot');
     chatColumn.setAttribute('aria-hidden', open?'false':'true');
     if(open) document.getElementById('chatInput').focus();
   }
+  document.getElementById('closeChatBtn').addEventListener('click',function(e){ e.stopPropagation(); setChatOpen(false); floatingAi.focus(); });
   floatingAi.addEventListener('click',function(e){
     e.stopPropagation();
     setChatOpen(!chatColumn.classList.contains('floating-open'));

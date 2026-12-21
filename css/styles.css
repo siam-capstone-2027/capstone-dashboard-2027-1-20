@@ -702,3 +702,16 @@ input[type=range]{height:44px;background-size:100% 10px;background-repeat:no-rep
 @media(min-width:761px){
   .chat-column.floating-open{top:76px;bottom:16px;height:auto}
 }
+
+/* Live-found overlap fixes: chat owns its corner while open; Google's own
+   Map/Satellite control keeps the top-left corner clear of route overlay. */
+body.chat-open .floating-ai{display:none!important}
+.chat-head-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#closeChatBtn{min-height:48px;padding:7px 14px;border-radius:999px}
+.google-map-shell .map-overlay-top{top:64px;left:12px;right:auto;max-width:min(380px,calc(100% - 24px))}
+@media(max-width:760px){
+  .chat-head{align-items:flex-start}
+  .chat-head-actions{gap:6px}
+  #closeChatBtn{padding-inline:11px}
+  .google-map-shell .map-overlay-top{top:60px;left:8px;right:auto;max-width:calc(100% - 16px)}
+}

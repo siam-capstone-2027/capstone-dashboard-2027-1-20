@@ -62,3 +62,17 @@ assert.ok(gps.includes("event.key !== 'ArrowRight'"));
 // Offline telemetry queue replaces stale telemetry and is capped.
 assert.ok(hybrid.includes("e.type!=='telemetry'") && hybrid.includes('q.length>200'));
 console.log('controls tests passed');
+
+// Live-found fixes: browser simulation reconnects without reload, floating
+// NOVA button cannot cover Send while chat is open, and Google route overlay
+// stays below Google's Map/Satellite control.
+assert.ok(access.includes('browserSimulationConnected'));
+assert.ok(access.includes('function connectBrowserSimulation()'));
+assert.ok(access.includes("if(ctx.source==='Browser simulation'){connectBrowserSimulation();return;}"));
+assert.ok(access.includes('browserSimulationConnected=false'));
+assert.ok(access.includes('if(!browserSimulationConnected)'));
+assert.ok(html.includes('id="closeChatBtn"'));
+assert.ok(app.includes("document.body.classList.toggle('chat-open', open)"));
+assert.ok(css.includes('body.chat-open .floating-ai{display:none!important}'));
+assert.ok(css.includes('.google-map-shell .map-overlay-top{top:64px'));
+assert.ok(css.includes('.google-map-shell .map-overlay-top{top:60px'));
