@@ -6,7 +6,7 @@
 <title>Smart Wheelchair · Group 2027.1.20</title>
 <meta name="theme-color" content="#F6F4EF">
 <meta name="description" content="AIUB capstone Group 2027.1.20 Smart Wheelchair dashboard with NOVA companion. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261221novalang">
+<link rel="stylesheet" href="css/styles.css?v=20261221movementmap">
 </head>
 <body data-auth-state="locked">
 <a class="skip-link" id="skipLink" href="#loginGate">Skip to dashboard</a>
@@ -167,31 +167,43 @@
       </div>
       <div id="movementMapView" class="map-view" hidden>
         <div class="map-shell movement-map-shell">
-          <canvas id="movementCanvas" width="1000" height="520" aria-label="Top-down wheelchair movement trail"></canvas>
-          <div class="map-overlay map-overlay-top" aria-live="polite">
-            <span class="map-live-dot" aria-hidden="true"></span>
-            <span><strong>Wheelchair movement</strong><small id="movementOverlayDetail">No GPS fix received yet.</small></span>
+          <div class="movement-stage">
+            <canvas id="movementCanvas" width="1000" height="520" tabindex="0" role="img" aria-label="Top-down wheelchair movement trail"></canvas>
+            <div class="map-overlay map-overlay-top movement-overlay-top" aria-live="polite">
+              <span class="map-live-dot" aria-hidden="true"></span>
+              <span class="movement-overlay-copy"><strong>Wheelchair movement</strong><small id="movementOverlayDetail">No GPS fix received yet.</small></span>
+              <span id="movementSourceBadge" class="movement-source-badge">Waiting for position</span>
+            </div>
+            <div class="movement-zoom" role="group" aria-label="Movement map zoom">
+              <button id="movementZoomInBtn" type="button" aria-label="Zoom in">+</button>
+              <button id="movementZoomOutBtn" type="button" aria-label="Zoom out">−</button>
+            </div>
           </div>
-          <div class="map-overlay map-overlay-bottom">
+          <div class="movement-summary" aria-label="Movement route summary">
             <span><small>Safety state</small><strong id="movementSafety">SYSTEM NORMAL</strong></span>
             <span><small>Route distance</small><strong id="movementRouteDistance">—</strong></span>
             <span><small>Speed</small><strong id="movementSpeed">—</strong></span>
             <span><small>Heading</small><strong id="movementHeading">—</strong></span>
+            <span><small>Freshness</small><strong id="movementFreshness">—</strong></span>
+            <span><small>Position source</small><strong id="movementSource">—</strong></span>
           </div>
         </div>
-        <div class="map-legend-row">
-          <ul class="map-legend">
-            <li><span class="legend-dot start"></span>Start position</li>
-            <li><span class="legend-dot current"></span>Current position</li>
-            <li><span class="legend-line"></span>Movement trail</li>
-            <li><span class="legend-circle"></span>Accuracy area</li>
-            <li><span class="legend-north">N</span>North</li>
-          </ul>
-          <div class="map-actions">
+        <div class="movement-control-row">
+          <div class="map-actions movement-actions">
+            <button id="movementFollowBtn" type="button" class="secondary-btn active" aria-pressed="true">Follow wheelchair</button>
             <button id="movementFitBtn" type="button" class="secondary-btn">Fit trail</button>
             <button id="movementClearBtn" type="button" class="secondary-btn">Clear trail</button>
           </div>
+          <p class="muted small movement-hint">Drag to pan. Pinch or use + and − to zoom.</p>
         </div>
+        <ul class="map-legend movement-legend">
+          <li><span class="legend-dot start"></span>Start position</li>
+          <li><span class="legend-dot current"></span>Current position</li>
+          <li><span class="legend-line"></span>Movement trail</li>
+          <li><span class="legend-circle"></span>Accuracy area</li>
+          <li><span class="legend-event" aria-hidden="true">!</span>Safety event</li>
+          <li><span class="legend-north">N</span>North</li>
+        </ul>
         <p class="muted small">Top-down movement view with trail, heading, speed state, obstacle or safety state, scale grid and north direction.</p>
       </div>
     </article>
@@ -351,12 +363,12 @@
 <button id="floatingAi" hidden class="floating-ai" type="button" aria-label="Open NOVA AI chatbot" aria-expanded="false" aria-controls="chatColumn"><span class="floating-ai-mark" aria-hidden="true">N</span><span>NOVA</span></button>
 <footer id="dashboardFooter" hidden><p>Group 2027.1.20 · Simulated data demo · Screening only, not diagnosis</p></footer>
 
-<script src="js/i18n.js?v=20261221novalang"></script>
+<script src="js/i18n.js?v=20261221movementmap"></script>
 <script src="js/config.js?v=20261221novalang"></script>
 <script src="js/phrases.js?v=20261220i"></script>
 <script src="js/companion.js?v=20261221novalang"></script>
 <script src="js/hybrid.js?v=20261221novalang"></script>
-<script src="js/gps-maps.js?v=20261221novalang"></script>
+<script src="js/gps-maps.js?v=20261221movementmap"></script>
 <script src="js/app.js?v=20261221novalang"></script>
 <script src="js/simulation.js?v=20261221novalang"></script>
 <script src="js/live-link.js?v=20261220l"></script>

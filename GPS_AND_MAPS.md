@@ -8,7 +8,17 @@
 - Backend stores accepted GPS points and serves latest point and route to signed-in users.
 - Maps view has two tabs.
   - Google Maps view with marker position and Open in Google Maps link.
-  - Wheelchair movement view with top-down trail, heading, safety state, start point, accuracy circle, scale grid, legend and north arrow.
+  - Wheelchair movement view: crisp high-DPI top-down canvas with a smooth
+    animated wheelchair marker, heading cone, safety ring, fading route trail
+    with direction chevrons, start and current labels, GPS accuracy area,
+    obstacle / emergency / fall / fallback event markers, metre grid, north
+    compass and scale bar.
+  - Movement controls react immediately: Follow wheelchair, Fit trail,
+    Clear trail, zoom in / out buttons, drag to pan, pinch to zoom and
+    keyboard arrows / + / - / Home on the canvas. Dragging pauses follow.
+  - The summary strip below the canvas shows safety state, route distance,
+    speed, heading, freshness and position source. Simulated positions stay
+    clearly labelled as simulated, never as the real location.
 
 ## GPS packet
 

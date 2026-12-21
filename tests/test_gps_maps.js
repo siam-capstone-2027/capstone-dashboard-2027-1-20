@@ -32,4 +32,25 @@ assert.ok(html.includes('id="loginGate"'));assert.ok(!html.includes('Simulated r
 assert.ok(html.includes('<h1 data-i18n="title">Smart Wheelchair</h1>'));
 assert.ok(auth.includes('system_id: deviceId()'));
 assert.ok(auth.includes('needsUsername'));
+assert.strictEqual(Gps.safetyKind('EMERGENCY STOP'), 'emergency');
+assert.strictEqual(Gps.safetyKind('OBSTACLE STOP'), 'obstacle');
+assert.strictEqual(Gps.safetyKind('FALL-LIKE MOTION'), 'fall');
+assert.strictEqual(Gps.safetyKind('ESP32 FALLBACK'), 'fallback');
+assert.strictEqual(Gps.safetyKind('SYSTEM NORMAL'), 'normal');
+assert.strictEqual(Gps.safetyKind('TEMP HIGH'), 'attention');
+assert.strictEqual(Gps.clampZoom(100), 6);
+assert.strictEqual(Gps.clampZoom(0.01), 0.5);
+assert.strictEqual(Gps.clampZoom(2), 2);
+for (const id of ['movementFollowBtn', 'movementFitBtn', 'movementClearBtn',
+                  'movementZoomInBtn', 'movementZoomOutBtn', 'movementFreshness',
+                  'movementSource', 'movementSourceBadge']) {
+  assert.ok(html.includes(`id="${id}"`), id);
+}
+assert.ok(html.includes('Drag to pan. Pinch or use + and − to zoom.'));
+assert.ok(html.includes('Safety event'));
+const gpsJs = fs.readFileSync(root + '/js/gps-maps.js', 'utf8');
+for (const feature of ['devicePixelRatio', 'recordSafetyEvent', 'pointerdown',
+                       'ensureMovementAnimation', 'clampZoom', 'setFollowMovement']) {
+  assert.ok(gpsJs.includes(feature), feature);
+}
 console.log('gps/maps/login tests passed');
