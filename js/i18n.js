@@ -30,7 +30,7 @@
     'Waiting for a valid GPS fix. The map loads only with a real or clearly simulated position.':'বৈধ জিপিএস ফিক্সের অপেক্ষা করা হচ্ছে। প্রকৃত বা স্পষ্টভাবে সিমুলেটেড অবস্থান এলেই মানচিত্র লোড হবে।',
     'Google Maps view. Marker follows the latest accepted GPS point. Map reloads are throttled to keep the dashboard fast.':'গুগল ম্যাপস দৃশ্য। চিহ্ন সর্বশেষ গৃহীত জিপিএস বিন্দু অনুসরণ করে। ড্যাশবোর্ড দ্রুত রাখতে মানচিত্র পুনরায় লোড সীমিত করা হয়।',
     'Start':'শুরু','Wheelchair and heading':'হুইলচেয়ার ও দিক','Movement trail':'চলাচলের পথ','GPS accuracy':'জিপিএস নির্ভুলতা','Top-down movement view with trail, heading, speed state, obstacle or safety state, scale grid and north direction.':'পথ, দিক, গতির অবস্থা, বাধা বা নিরাপত্তার অবস্থা, স্কেল গ্রিড ও উত্তর দিকসহ উপর থেকে চলাচলের দৃশ্য।',
-    'Live position':'লাইভ অবস্থান','Route distance':'পথের দূরত্ব','Route points':'পথের বিন্দু','Freshness':'তথ্যের নতুনত্ব','Recenter':'কেন্দ্রে আনুন','Follow wheelchair':'হুইলচেয়ার অনুসরণ করুন','Copy coordinates':'স্থানাঙ্ক অনুলিপি করুন','Copied':'অনুলিপি হয়েছে','Loading Google Maps':'গুগল ম্যাপস লোড হচ্ছে','Map ready':'মানচিত্র প্রস্তুত','Map could not load':'মানচিত্র লোড করা যায়নি','Check internet connection. Movement view still works from received GPS points.':'ইন্টারনেট সংযোগ পরীক্ষা করুন। গৃহীত জিপিএস বিন্দু দিয়ে চলাচলের দৃশ্য এখনো কাজ করে।','Fit trail':'পথ মানানসই করুন','Clear trail':'পথ মুছুন','Trail cleared':'পথ মোছা হয়েছে','Safety state':'নিরাপত্তার অবস্থা','Current position':'বর্তমান অবস্থান','Start position':'শুরুর অবস্থান','Accuracy area':'নির্ভুলতার এলাকা','North':'উত্তর','Scale':'স্কেল','Route':'পথ','Position source':'অবস্থানের উৎস','Simulated route':'সিমুলেটেড পথ','Hardware GPS':'হার্ডওয়্যার জিপিএস','seconds ago':'সেকেন্ড আগে','second ago':'সেকেন্ড আগে','just now':'এইমাত্র','stale':'পুরোনো','live':'লাইভ',
+    'Live position':'লাইভ অবস্থান','Route distance':'পথের দূরত্ব','Route points':'পথের বিন্দু','Freshness':'কতক্ষণ আগের তথ্য','Recenter':'মাঝখানে আনুন','Follow wheelchair':'হুইলচেয়ারকে মাঝখানে রাখুন','Copy coordinates':'অবস্থান কপি করুন','Copied':'কপি হয়েছে','Loading Google Maps':'গুগল ম্যাপস লোড হচ্ছে','Map ready':'মানচিত্র প্রস্তুত','Map could not load':'মানচিত্র লোড করা যায়নি','Check internet connection. Movement view still works from received GPS points.':'ইন্টারনেট সংযোগ পরীক্ষা করুন। গৃহীত জিপিএস বিন্দু দিয়ে চলাচলের দৃশ্য এখনো কাজ করে।','Fit trail':'পথ মানানসই করুন','Clear trail':'পথ মুছুন','Trail cleared':'পথ মোছা হয়েছে','Safety state':'নিরাপত্তার অবস্থা','Current position':'বর্তমান অবস্থান','Start position':'শুরুর অবস্থান','Accuracy area':'নির্ভুলতার এলাকা','North':'উত্তর','Scale':'স্কেল','Route':'পথ','Position source':'অবস্থানের উৎস','Simulated route':'সিমুলেটেড পথ','Hardware GPS':'হার্ডওয়্যার জিপিএস','seconds ago':'সেকেন্ড আগে','second ago':'সেকেন্ড আগে','just now':'এইমাত্র','stale':'পুরোনো','live':'লাইভ',
     'Test environment':'পরীক্ষার পরিবেশ','Live Simulation':'লাইভ সিমুলেশন','Simulation only':'শুধু সিমুলেশন','Change simulation data here. Dashboard cards, status, alerts and companion readings update together.':'এখানে সিমুলেশনের তথ্য বদলান। ড্যাশবোর্ডের কার্ড, অবস্থা, সতর্কতা ও সঙ্গীর তথ্য একসঙ্গে হালনাগাদ হবে।','Simulation and dashboard are synchronized.':'সিমুলেশন ও ড্যাশবোর্ড সিঙ্ক করা হয়েছে।',
     'Normal':'স্বাভাবিক','Fever':'জ্বর','Low SpO2':'কম এসপিও২','Fall-like':'পড়ে যাওয়ার মতো','Obstacle':'বাধা','Medicine':'ওষুধ','Pi heartbeat lost':'পাই হার্টবিট হারিয়েছে','Temp low':'তাপমাত্রা কম','Heart rate attention':'হৃদস্পন্দনে মনোযোগ','Battery low':'ব্যাটারি কম','Turn left':'বামে ঘুরুন','Move forward':'সামনে চলুন','Turn right':'ডানে ঘুরুন','Reset simulation':'সিমুলেশন রিসেট করুন','Fall-like motion':'পড়ে যাওয়ার মতো নড়াচড়া','ESP32 fallback':'ইএসপি৩২ ফলব্যাক','Medicine due':'ওষুধের সময় হয়েছে',
     'Manual test values':'হাতে পরীক্ষার মান','Vitals Simulator':'শারীরিক তথ্যের সিমুলেটর','Change values to review the response. Companion readings update with the same values.':'প্রতিক্রিয়া দেখতে মান বদলান। সঙ্গীর তথ্যও একই মান অনুযায়ী বদলাবে।','Normal preset':'স্বাভাবিক প্রিসেট','Needs attention preset':'মনোযোগ প্রয়োজন প্রিসেট','Fever preset':'জ্বরের প্রিসেট','Heart rate, SpO2 and temperature history. Shaded bands are screening ranges only.':'হৃদস্পন্দন, এসপিও২ ও তাপমাত্রার ইতিহাস। ছায়াযুক্ত অংশ শুধু স্ক্রিনিং সীমা।',
@@ -71,6 +71,91 @@
   var NAMES = {
     Farida:'ফরিদা',Begum:'বেগম',Monir:'মনির',Hossain:'হোসেন',Rokeya:'রোকেয়া',Sultana:'সুলতানা',Sharmin:'শারমিন',Akter:'আক্তার',Mahmudul:'মাহমুদুল',Hasan:'হাসান',Farhana:'ফারহানা',Chowdhury:'চৌধুরী',Nusrat:'নুসরাত',Jahan:'জাহান',Sohel:'সোহেল',Rana:'রানা',Nasima:'নাসিমা',Khatun:'খাতুন',Tanvir:'তানভীর',Shahina:'শাহিনা',Farzana:'ফারজানা',Ahmed:'আহমেদ',Dhaka:'ঢাকা',Chattogram:'চট্টগ্রাম',Khulna:'খুলনা',Amlodipine:'অ্যামলোডিপাইন',Metformin:'মেটফরমিন',Atorvastatin:'অ্যাটরভাস্টাটিন',Losartan:'লোসার্টান',Omeprazole:'ওমেপ্রাজোল',Calcium:'ক্যালসিয়াম',Vitamin:'ভিটামিন',Penicillin:'পেনিসিলিন'
   };
+
+  /* Natural Bangladeshi wording pass. The source phrases above stay mapped
+     to the same English keys, but visible Bangla avoids literal, office-style
+     and machine-translated wording. IDs and medical meaning stay unchanged. */
+  var NATURAL = {
+    'Remote biomedical monitoring':'দূর থেকে স্বাস্থ্য দেখা',
+    'Secure access':'নিরাপদ লগইন',
+    'Sign in to your dashboard':'আপনার ড্যাশবোর্ডে লগইন করুন',
+    'Use the Project/Device ID from the code and your own dedicated password. Your account role decides which sections appear.':'সিস্টেমে দেওয়া প্রকল্প/ডিভাইস আইডি আর আপনার জন্য দেওয়া পাসওয়ার্ড ব্যবহার করুন। আপনি কে, তার ওপর নির্ভর করে কোন অংশগুলো দেখতে পাবেন।',
+    'Your dedicated password':'আপনার জন্য দেওয়া পাসওয়ার্ড',
+    'Simulated-data demonstration. Screening only, not diagnosis. If the backend is unreachable on GitHub Pages, a clearly labelled simulated demo login can open simulated sections only. Demo passwords are not security and must be changed before real use.':'এটি পরীক্ষামূলক তথ্যের ডেমো। এখানে শুধু প্রাথমিক অবস্থা দেখা যায়, রোগ নির্ণয় করা যায় না। সার্ভারে সংযোগ না পেলে ডেমো লগইনে শুধু পরীক্ষামূলক অংশ খুলবে। ডেমো পাসওয়ার্ড আসল নিরাপত্তা দেয় না, তাই আসল ব্যবহারের আগে বদলে নিতে হবে।',
+    'Overview':'সারসংক্ষেপ','Patient Care':'রোগীর যত্ন','Maps':'মানচিত্র','Simulation':'পরীক্ষামূলক চালনা','System':'সিস্টেম',
+    'Assigned patient':'এই হুইলচেয়ারের রোগী','One active patient':'একজন রোগী','Checking connection':'সংযোগ দেখা হচ্ছে','Checking sync':'সব তথ্য মিলিয়ে দেখা হচ্ছে',
+    'Medicine Reminder':'ওষুধ খাওয়ার রিমাইন্ডার','MEDICINE REMINDER':'ওষুধ খাওয়ার সময়',
+    'Saved name and time only. No dose change.':'শুধু ওষুধের নাম আর সময় মনে করিয়ে দেওয়া হবে। ডোজ বদলানো হবে না।',
+    'GPS status loads with the configured source.':'সংযোগ পেলেই এখানে জিপিএস অবস্থা দেখা যাবে।',
+    'Simulated screening data. Screening only, not diagnosis. Emergency stop first, obstacle second.':'এগুলো পরীক্ষামূলক তথ্য। এখানে শুধু প্রাথমিক অবস্থা দেখা যায়, রোগ নির্ণয় করা যায় না। আগে জরুরি থামা, তারপর সামনে বাধা আছে কি না দেখা হয়।',
+    'Patient Care Profile':'রোগীর যত্নের তথ্য','Medication Schedule':'ওষুধ খাওয়ার সময়','Verified treatment':'যাচাই করা চিকিৎসা',
+    'Upload a doctor prescription PDF. NOVA checks missing fields and conflicts, then waits for verification. Medicine never changes without a verified prescription.':'ডাক্তারের প্রেসক্রিপশনের পিডিএফ দিন। নোভা দেখে নেবে কোনো তথ্য বাদ আছে কি না, বা কোথাও মিলছে না কি না। তারপর যাচাইয়ের জন্য অপেক্ষা করবে। যাচাই করা প্রেসক্রিপশন ছাড়া ওষুধ বদলাবে না।',
+    'Verify and apply':'যাচাই করে চালু করুন','Reject':'বাতিল করুন',
+    'No GPS fix received yet.':'এখনো সঠিক জিপিএস অবস্থান পাওয়া যায়নি।',
+    'Hardware GPS appears here only after a valid fix packet. Nothing is guessed.':'হুইলচেয়ার থেকে সঠিক জিপিএস অবস্থান এলেই এখানে দেখা যাবে। অনুমান করে কিছু দেখানো হয় না।',
+    'Waiting for a valid GPS fix. The map loads only with a real or clearly simulated position.':'সঠিক জিপিএস অবস্থানের অপেক্ষা করা হচ্ছে। আসল অবস্থান বা পরীক্ষামূলক অবস্থান পেলেই মানচিত্র দেখা যাবে।',
+    'Freshness':'কতক্ষণ আগের তথ্য','Position source':'অবস্থান কোথা থেকে এসেছে',
+    'Change simulation data here. Dashboard cards, status, alerts and companion readings update together.':'এখানে পরীক্ষামূলক মান বদলান। ড্যাশবোর্ডের কার্ড, অবস্থা, সতর্কতা আর নোভার উত্তর একসঙ্গে বদলে যাবে।',
+    'Simulation and dashboard are synchronized.':'পরীক্ষামূলক চালনা আর ড্যাশবোর্ডের তথ্য মিলে গেছে।',
+    'Vitals Simulator':'শরীরের মান পরীক্ষা','Change values to review the response. Companion readings update with the same values.':'মান বদলে দেখুন কী হয়। নোভাও একই মান অনুযায়ী উত্তর দেবে।',
+    'Heart rate, SpO2 and temperature history. Shaded bands are screening ranges only.':'আগের হৃদস্পন্দন, রক্তে অক্সিজেন আর তাপমাত্রা। রঙ করা অংশ শুধু প্রাথমিকভাবে নিরাপদ সীমা বোঝায়।',
+    'Sections shown on this dashboard come only from your signed-in role.':'আপনি কে হিসেবে লগইন করেছেন, তার ওপর নির্ভর করেই এই অংশগুলো দেখাচ্ছে।',
+    'This wheelchair stays bound to one active patient. Doctor, patient, caregiver and relative view the same patient. Only doctor or admin confirmation can change assignment.':'এই হুইলচেয়ার একজন রোগীর জন্যই থাকবে। ডাক্তার, রোগী, পরিচর্যাকারী আর আত্মীয় সবাই একই রোগীর তথ্য দেখবেন। ডাক্তার বা অ্যাডমিন নিশ্চিত করলেই কেবল রোগী বদলানো যাবে।',
+    'Loading connection configuration…':'সংযোগের সেটিংস আসছে…',
+    'Connection settings come from config.json and backend discovery.':'সংযোগের সেটিংস আসে সেটিংস ফাইল আর সার্ভার থেকে।',
+    'Normal use needs no URL entry. Change endpoints in':'সাধারণ ব্যবহারে কোনো ঠিকানা লিখতে হয় না। সংযোগের ঠিকানা বদলাতে হলে',
+    'or backend environment settings.':'অথবা সার্ভারের সেটিংস বদলান।',
+    'Admin and doctor troubleshooting only. Overrides apply to this browser session and do not change saved configuration.':'এটি শুধু অ্যাডমিন আর ডাক্তারের সমস্যা খুঁজে দেখার জন্য। এখানে বদলালে শুধু এই ব্রাউজারেই কাজ করবে, সংরক্ষিত সেটিংস বদলাবে না।',
+    'Pi, Proteus and hardware reconnect automatically from configured endpoints.':'পাই, প্রোটিয়াস আর আসল যন্ত্র সেট করা ঠিকানা থেকে নিজে নিজেই আবার সংযোগ করবে।',
+    'System Registry':'সিস্টেমের তালিকা',
+    'Sign in as admin to enroll or change registry records.':'তালিকায় কিছু যোগ করতে বা বদলাতে অ্যাডমিন হিসেবে লগইন করুন।',
+    'Load registry':'তালিকা দেখুন','Enroll Pi, ESP32 or Mega component':'পাই, ইএসপি৩২ বা মেগা যোগ করুন','Enroll component':'যন্ত্রাংশ যোগ করুন',
+    'Patient, doctor, caregiver, relatives and all login accounts are created together. If any record fails, nothing is saved.':'রোগী, ডাক্তার, পরিচর্যাকারী, আত্মীয় আর সবার লগইন অ্যাকাউন্ট একসঙ্গে তৈরি হবে। কোথাও ভুল হলে কিছুই সংরক্ষণ হবে না।',
+    'Reference':'প্রকল্পের পরিচিতি','Project Information':'প্রকল্পের তথ্য',
+    'Simulated records, not real individuals. Screening only, not diagnosis. Pi 5 voice hardware test pending.':'এগুলো পরীক্ষামূলক তথ্য, আসল মানুষের তথ্য নয়। এখানে শুধু প্রাথমিক অবস্থা দেখা যায়, রোগ নির্ণয় করা যায় না। পাই ৫-এর ভয়েস যন্ত্র এখনো পরীক্ষা করা হয়নি।',
+    'Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?':'হ্যালো বন্ধু, আমি নোভা। আমি আপনার পাশে আছি। শরীর কেমন আছে, ওষুধের সময় বা ডাক্তারের কাছে যাওয়ার বিষয়ে জানতে চাইলে বলুন। এমনিতেও কথা বলতে পারেন। আজ দিনটা কেমন যাচ্ছে?',
+    'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.':'মানগুলো একটু খেয়াল করা দরকার। আবার ঠিকভাবে মেপে পরিবার বা ডাক্তারকে জানান। এটি প্রাথমিক পরীক্ষা, রোগ নির্ণয় নয়।'
+  };
+  var NATURAL_REPLACEMENTS = [
+    [/সিমুলেটেড/g,'পরীক্ষামূলক'],[/সিমুলেশন/g,'পরীক্ষামূলক চালনা'],[/সিমুলেটর/g,'পরীক্ষার প্যানেল'],
+    [/স্ক্রিনিংয়ে/g,'প্রাথমিক পরীক্ষায়'],[/স্ক্রিনিং মান/g,'পরীক্ষার মান'],[/স্ক্রিনিং ফল/g,'পরীক্ষার ফল'],[/স্ক্রিনিং সীমা/g,'নিরাপদ সীমা'],[/স্ক্রিনিং/g,'প্রাথমিক পরীক্ষা'],
+    [/কনফিগার করা/g,'সেট করা'],[/কনফিগারেশন/g,'সেটিংস'],[/ব্যাকএন্ড/g,'সার্ভার'],
+    [/ওষুধের স্মরণ/g,'ওষুধ খাওয়ার রিমাইন্ডার'],[/স্মরণ/g,'রিমাইন্ডার'],
+    [/জরুরি থামানো/g,'জরুরি থামা'],[/থামানোর এলাকা/g,'থামার সীমা'],[/বাধায় থামানো/g,'বাধা পেয়ে থামা'],
+    [/দূরবর্তী স্বাস্থ্য পর্যবেক্ষণ/g,'দূর থেকে স্বাস্থ্য দেখা'],[/তথ্যের নতুনত্ব/g,'কতক্ষণ আগের তথ্য'],
+    [/অবস্থানের উৎস/g,'অবস্থান কোথা থেকে এসেছে'],[/তথ্যের উৎস/g,'তথ্য কোথা থেকে আসছে'],[/কনফিগার করা উৎস/g,'সেট করা সংযোগ'],
+    [/নির্ধারিত রোগী/g,'এই হুইলচেয়ারের রোগী'],[/নির্ধারণ/g,'রোগী বেছে দেওয়া'],[/নির্ধারিত/g,'বেছে দেওয়া'],
+    [/একজন সক্রিয় রোগী/g,'একজন রোগী'],[/সক্রিয়/g,'চালু'],[/যত্নকারী/g,'পরিচর্যাকারী'],[/যত্নচক্র/g,'যত্নে যুক্ত সবাই'],
+    [/রেজিস্ট্রি/g,'তালিকা'],[/উপাদান/g,'যন্ত্রাংশ'],[/নিবন্ধন/g,'যোগ করা'],[/নিবন্ধিত/g,'যোগ করা হয়েছে'],
+    [/সাইন ইন/g,'লগইন'],[/সাইন আউট/g,'লগআউট'],[/ভূমিকার/g,'ব্যবহারকারীর ধরনের'],[/ভূমিকা/g,'ব্যবহারকারীর ধরন'],
+    [/বিভাগ/g,'অংশ'],[/ইইই অংশ/g,'ইইই বিভাগ'],
+    [/প্রয়োগ করুন/g,'চালু করুন'],[/প্রয়োগ হয়েছে/g,'চালু হয়েছে'],[/প্রত্যাখ্যান করুন/g,'বাতিল করুন'],[/প্রত্যাখ্যাত/g,'বাতিল'],
+    [/অনুপস্থিত/g,'পাওয়া যায়নি'],[/অমিল তথ্য/g,'মিলছে না এমন তথ্য'],[/অমিল/g,'মিলছে না'],
+    [/লোড হচ্ছে/g,'আসছে'],[/লোড হয়েছে/g,'এসেছে'],[/লোড করুন/g,'দেখুন'],[/লোড ব্যর্থ/g,'আনা যায়নি'],
+    [/সিঙ্ক হয়েছে/g,'সব তথ্য মিলে গেছে'],[/সিঙ্ক হচ্ছে/g,'সব তথ্য মিলিয়ে নেওয়া হচ্ছে'],[/সিঙ্ক/g,'তথ্য মেলানো'],
+    [/এন্ডপয়েন্ট/g,'সংযোগের ঠিকানা'],[/টোকেন/g,'প্রবেশ কোড'],[/ওভাররাইড/g,'সাময়িক বদল'],
+    [/ফিক্স প্যাকেট/g,'অবস্থানের তথ্য'],[/জিপিএস ফিক্স/g,'সঠিক জিপিএস অবস্থান'],[/ফিক্স/g,'সঠিক অবস্থান'],
+    [/গৃহীত/g,'সর্বশেষ পাওয়া'],[/বিন্দু/g,'জায়গা'],[/ছায়াযুক্ত/g,'রঙ করা'],[/আবিষ্কার/g,'খুঁজে পাওয়া'],
+    [/ভেটো/g,'নিরাপত্তা বন্ধ'],[/হার্টবিট/g,'নিয়মিত সংকেত'],[/ফলব্যাক/g,'বিকল্প নিরাপত্তা'],
+    [/সারিতে আছে/g,'অপেক্ষায় আছে'],[/প্রকৃত/g,'আসল'],[/প্রদর্শনী/g,'ডেমো'],
+    [/পুনরুদ্ধার হয়েছে/g,'আবার চালু হয়েছে'],[/হালনাগাদ হবে/g,'বদলে যাবে'],[/হালনাগাদ/g,'নতুন তথ্য'],
+    [/পরীক্ষা করা হচ্ছে/g,'দেখা হচ্ছে'],[/অপেক্ষা করা হচ্ছে/g,'অপেক্ষা করছি'],
+    [/তথ্যে মনোযোগ প্রয়োজন/g,'মানগুলো একটু খেয়াল করা দরকার'],[/মনোযোগ প্রয়োজন/g,'খেয়াল করা দরকার'],
+    [/তথ্য আবার পরীক্ষা/g,'আবার ঠিকভাবে মেপে দেখুন'],[/তথ্য আবার/g,'আবার মেপে'],
+    [/কণ্ঠ হার্ডওয়্যার/g,'ভয়েস যন্ত্র'],[/কণ্ঠ/g,'ভয়েস'],[/স্থিতিশীল/g,'স্বাভাবিক'],[/পর্যবেক্ষণের/g,'খেয়াল রাখার'],
+    [/অনুরোধে পরিবারকে নতুন তথ্য/g,'চাইলে পরিবারকে খবর দেওয়া'],[/পরিবারকে নতুন তথ্য/g,'পরিবারকে খবর দেওয়া'],[/সর্বশেষ সর্বশেষ/g,'সর্বশেষ'],[/দেখুন করুন/g,'দেখুন'],[/দেখুন করে/g,'দেখে'],[/যোগ করা করেন/g,'যোগ করেন'],[/পরীক্ষা করুন/g,'দেখে নিন'],[/পরীক্ষা করে/g,'দেখে'],[/পরীক্ষা করা/g,'দেখা'],[/ইতিমধ্যে এসেছে/g,'আগেই দেওয়া আছে'],[/পুনরায় আসা/g,'আবার খোলা'],[/দৃশ্য/g,'ভিউ'],[/চিহ্ন/g,'মার্কার'],[/অনুসরণ করে/g,'সঙ্গে সঙ্গে বদলায়'],[/পরীক্ষার জন্য পরীক্ষামূলক অবস্থান/g,'এটি পরীক্ষার অবস্থান'],[/স্বাভাবিক পরীক্ষামূলক প্রোফাইল/g,'স্বাভাবিক পরীক্ষামূলক তথ্য'],[/ডিভাইসের এআই/g,'ডিভাইসেই চলা এআই'],[/অফলাইনের জন্য প্রস্তুত/g,'ইন্টারনেট ছাড়াও চলবে'],[/অপেক্ষায় আছে/g,'বাকি আছে'],[/প্রাথমিক পরীক্ষা (?=[0-9০-৯])/g,'স্বাভাবিক সীমা '],[/সিস্টেম স্বাভাবিক/g,'সব ঠিক আছে'],[/নতুন তথ্য/g,'শেষ আপডেট']
+  ];
+  Object.keys(PHRASES).forEach(function(k){
+    var v=NATURAL[k]||PHRASES[k];
+    NATURAL_REPLACEMENTS.forEach(function(pair){ v=v.replace(pair[0],pair[1]); });
+    PHRASES[k]=v;
+  });
+  Object.keys(WORDS).forEach(function(k){
+    var v=WORDS[k];
+    NATURAL_REPLACEMENTS.forEach(function(pair){ v=v.replace(pair[0],pair[1]); });
+    WORDS[k]=v;
+  });
+  Object.assign(WORDS,{section:'অংশ',sections:'অংশ',role:'ব্যবহারকারীর ধরন',caregiver:'পরিচর্যাকারী',backend:'সার্ভার',simulated:'পরীক্ষামূলক',screening:'প্রাথমিক পরীক্ষা',source:'কোথা থেকে এসেছে',configured:'সেট করা',configuration:'সেটিংস',endpoint:'সংযোগের ঠিকানা',endpoints:'সংযোগের ঠিকানা',registry:'তালিকা',component:'যন্ত্রাংশ',components:'যন্ত্রাংশ',reminder:'রিমাইন্ডার',sync:'তথ্য মেলানো',synced:'সব তথ্য মিলে গেছে',syncing:'সব তথ্য মিলিয়ে নেওয়া হচ্ছে',queued:'অপেক্ষায় আছে',load:'দেখুন',loaded:'এসেছে',loading:'আসছে',apply:'চালু করুন',reject:'বাতিল করুন',rejected:'বাতিল',missing:'পাওয়া যায়নি',assignment:'রোগী বেছে দেওয়া',assigned:'বেছে দেওয়া',enroll:'যোগ করুন',enrollment:'যোগ করা',enrolled:'যোগ করা হয়েছে',active:'চালু',real:'আসল',update:'নতুন তথ্য',updated:'বদলে গেছে',check:'দেখুন',attention:'খেয়াল করা দরকার'});
   Object.keys(PHRASES).forEach(function(k){
     if(!/^(AM|PM|AI|ID|GPS|NOVA|AIUB|EEE|PDF|URL|ESP32|BPM|SpO2)$/.test(k)){
       var lower=k.charAt(0).toLowerCase()+k.slice(1);
@@ -109,7 +194,7 @@
   }
   function toBangla(input){
     if(input == null) return input;
-    var store=[]; var text=protect(String(input),store); text=text.replace(/\bAssignment v(\d+)/g,'নির্ধারণ সংস্করণ $1');
+    var store=[]; var text=protect(String(input),store); text=text.replace(/\bAssignment v(\d+)/g,'দায়িত্বের সংস্করণ $1');
     phraseKeys.forEach(function(k){
       text=text.replace(new RegExp('(^|[^A-Za-z])'+escRe(k)+'(?=$|[^A-Za-z])','g'),function(m,p){return p+PHRASES[k];});
     });
@@ -117,7 +202,7 @@
       if(word==='B') return 'বি'; if(word==='O') return 'ও'; if(word==='A') return 'এ'; if(word==='D') return 'ডি'; if(word==='N') return 'এন';
       return transliterate(word);
     });
-    text=text.replace(/[0-9]/g,function(d){return BN_DIGITS[d];});
+    text=text.replace(/প্রাথমিক পরীক্ষা (?=[0-9])/g,'স্বাভাবিক সীমা '); text=text.replace(/[0-9]/g,function(d){return BN_DIGITS[d];});
     text=text.replace(/\s+([।,;:!?])/g,'$1').replace(/ {2,}/g,' ');
     return restore(text,store);
   }

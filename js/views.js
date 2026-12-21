@@ -8,7 +8,7 @@
   };
   var LABELS = {
     en: { overview: 'Overview', care: 'Patient Care', maps: 'Maps', simulation: 'Simulation', system: 'System' },
-    bn: { overview: 'সারসংক্ষেপ', care: 'রোগীর যত্ন', maps: 'মানচিত্র', simulation: 'সিমুলেশন', system: 'সিস্টেম' }
+    bn: { overview: 'সারসংক্ষেপ', care: 'রোগীর যত্ন', maps: 'মানচিত্র', simulation: 'পরীক্ষামূলক চালনা', system: 'সিস্টেম' }
   };
   var current = null;
 

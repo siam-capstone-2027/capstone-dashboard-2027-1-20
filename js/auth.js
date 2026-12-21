@@ -20,10 +20,10 @@
       help: 'Use the Project/Device ID from the code and your own dedicated password. Your account role decides which sections appear.',
       device: 'Project/Device ID', password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
       note: 'Simulated-data demonstration. Screening only, not diagnosis. If the backend is unreachable on GitHub Pages, a clearly labelled simulated demo login can open simulated sections only. Demo passwords are not security and must be changed before real use.' },
-    bn: { kicker: 'নিরাপদ প্রবেশ', title: 'আপনার ড্যাশবোর্ডে সাইন ইন করুন',
-      help: 'কোডে থাকা Project/Device ID এবং আপনার নিজের পাসওয়ার্ড ব্যবহার করুন। আপনার অ্যাকাউন্টের ভূমিকা অনুযায়ী বিভাগ দেখাবে।',
-      device: 'Project/Device ID', password: 'পাসওয়ার্ড', signIn: 'সাইন ইন', signOut: 'সাইন আউট',
-      note: 'সিমুলেটেড তথ্যের প্রদর্শনী। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়। GitHub Pages-এ ব্যাকএন্ড না পেলে স্পষ্টভাবে চিহ্নিত সিমুলেটেড ডেমো লগইন শুধু সিমুলেটেড বিভাগ খুলতে পারে। ডেমো পাসওয়ার্ড নিরাপত্তা নয় এবং প্রকৃত ব্যবহারের আগে বদলাতে হবে।' }
+    bn: { kicker: 'নিরাপদ লগইন', title: 'আপনার ড্যাশবোর্ডে লগইন করুন',
+      help: 'সিস্টেমে দেওয়া প্রকল্প/ডিভাইস আইডি আর আপনার জন্য দেওয়া পাসওয়ার্ড ব্যবহার করুন। আপনি কে, তার ওপর নির্ভর করে কোন অংশগুলো দেখতে পাবেন।',
+      device: 'প্রকল্প/ডিভাইস আইডি', password: 'পাসওয়ার্ড', signIn: 'লগইন', signOut: 'লগআউট',
+      note: 'এটি পরীক্ষামূলক তথ্যের ডেমো। এখানে শুধু প্রাথমিক অবস্থা দেখা যায়, রোগ নির্ণয় করা যায় না। সার্ভারে সংযোগ না পেলে ডেমো লগইনে শুধু পরীক্ষামূলক অংশ খুলবে। ডেমো পাসওয়ার্ড আসল নিরাপত্তা দেয় না, তাই আসল ব্যবহারের আগে বদলে নিতে হবে।' }
   };
   function lang() { return window.dashboardContext && window.dashboardContext.lang === 'bn' ? 'bn' : 'en'; }
   function applyText() {

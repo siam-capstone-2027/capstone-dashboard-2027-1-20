@@ -1,47 +1,47 @@
 /* Strict 3-colour dynamic themes. Every dashboard colour below is one of
    the three core colours, or a tint/shade/opacity derived only from them.
-   Light analogous clinical blue: cyan-blue #0E7490, sky paper #F5F9FC, navy ink #17324A.
-   Dark analogous slate-sky: sky #38BDF8, professional slate #1E293B, soft white #F1F5F9.
+   Light analogous eucalyptus: muted eucalyptus #526F59, warm ivory #FAF6EC, muted forest #2F4636.
+   Dark analogous sage: muted sage mist #A8C3A0, soft charcoal-green #26332D, warm cream #F3EBDD.
    Google map tiles are external imagery and keep Google colours. */
 :root,body[data-theme="light"]{
-  --c1:#0E7490;--c2:#F5F9FC;--c3:#17324A;
-  --bg:color-mix(in srgb,var(--c2) 88%,var(--c1));
+  --c1:#526F59;--c2:#FAF6EC;--c3:#2F4636;
+  --bg:color-mix(in srgb,var(--c2) 92%,var(--c1));
   --surface:var(--c2);
-  --surface-2:color-mix(in srgb,var(--c2) 84%,var(--c1));
+  --surface-2:color-mix(in srgb,var(--c2) 90%,var(--c1));
   --text:var(--c3);
-  --muted:color-mix(in srgb,var(--c3) 72%,var(--c2));
+  --muted:color-mix(in srgb,var(--c3) 82%,var(--c2));
   --line:color-mix(in srgb,var(--c3) 22%,var(--c2));
   --accent:var(--c1);
   --accent-hover:color-mix(in srgb,var(--c1) 78%,var(--c3));
-  --accent-soft:color-mix(in srgb,var(--c1) 16%,var(--c2));
+  --accent-soft:color-mix(in srgb,var(--c1) 13%,var(--c2));
   --on-accent:var(--c2);
   --danger:var(--c3);--danger-soft:color-mix(in srgb,var(--c3) 14%,var(--c2));
   --warn:color-mix(in srgb,var(--c3) 82%,var(--c1));--warn-soft:color-mix(in srgb,var(--c1) 22%,var(--c2));
   --focus:var(--c1);
   --shadow:0 1px 2px color-mix(in srgb,var(--c3) 10%,transparent),0 14px 34px color-mix(in srgb,var(--c3) 10%,transparent);
   --chart-1:var(--c1);--chart-2:color-mix(in srgb,var(--c1) 48%,var(--c3));--chart-3:var(--c3);
-  --canvas-bg:color-mix(in srgb,var(--c2) 90%,var(--c1));
+  --canvas-bg:color-mix(in srgb,var(--c2) 94%,var(--c1));
   --overlay:color-mix(in srgb,var(--c2) 92%,transparent);
   --radius:14px;
 }
 body[data-theme="dark"]{
-  --c1:#38BDF8;--c2:#1E293B;--c3:#F1F5F9;
+  --c1:#A8C3A0;--c2:#26332D;--c3:#F3EBDD;
   --bg:var(--c2);
-  --surface:color-mix(in srgb,var(--c2) 92%,var(--c3));
-  --surface-2:color-mix(in srgb,var(--c2) 82%,var(--c3));
+  --surface:color-mix(in srgb,var(--c2) 94%,var(--c3));
+  --surface-2:color-mix(in srgb,var(--c2) 88%,var(--c3));
   --text:var(--c3);
   --muted:color-mix(in srgb,var(--c3) 76%,var(--c2));
   --line:color-mix(in srgb,var(--c3) 26%,var(--c2));
   --accent:var(--c1);
   --accent-hover:color-mix(in srgb,var(--c1) 76%,var(--c3));
-  --accent-soft:color-mix(in srgb,var(--c1) 24%,var(--c2));
+  --accent-soft:color-mix(in srgb,var(--c1) 19%,var(--c2));
   --on-accent:var(--c2);
   --danger:var(--c3);--danger-soft:color-mix(in srgb,var(--c3) 20%,var(--c2));
   --warn:color-mix(in srgb,var(--c1) 72%,var(--c3));--warn-soft:color-mix(in srgb,var(--c1) 30%,var(--c2));
   --focus:var(--c1);
   --shadow:0 1px 2px color-mix(in srgb,var(--c2) 70%,transparent),0 16px 38px color-mix(in srgb,var(--c2) 72%,transparent);
   --chart-1:var(--c1);--chart-2:color-mix(in srgb,var(--c1) 52%,var(--c3));--chart-3:var(--c3);
-  --canvas-bg:color-mix(in srgb,var(--c2) 84%,var(--c3));
+  --canvas-bg:color-mix(in srgb,var(--c2) 90%,var(--c3));
   --overlay:color-mix(in srgb,var(--c2) 88%,transparent);
 }
 *{box-sizing:border-box}
@@ -346,7 +346,7 @@ input,select{border-radius:10px}
 .map-shell{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--canvas-bg);box-shadow:var(--shadow);isolation:isolate}
 .google-map-shell{min-height:460px}
 #googleMapFrame{width:100%;height:min(66vh,600px);min-height:460px;border:0;border-radius:0;background:var(--canvas-bg)}
-body[data-theme="dark"] #googleMapFrame{filter:brightness(.82) saturate(.82) contrast(1.04)}
+body[data-theme="dark"] #googleMapFrame{filter:brightness(.88) saturate(.72) contrast(.96)}
 .map-empty{min-height:460px;border:0;border-radius:0;background:radial-gradient(circle at 50% 42%,var(--accent-soft),var(--canvas-bg) 62%)}
 .map-overlay{position:absolute;z-index:3;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--overlay);color:var(--text);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
 .map-overlay-top{top:12px;left:12px}

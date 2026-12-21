@@ -30,15 +30,20 @@ assert.strictEqual(i18n.toBangla('Farida Begum'), 'ফরিদা বেগম'
 assert.strictEqual(i18n.toBangla('Dr. Sharmin Akter'), 'ডা. শারমিন আক্তার');
 assert.ok(i18n.toBangla('Amlodipine 5 mg · 08:00').includes('অ্যামলোডিপাইন ৫ মিগ্রা'));
 assert.ok(i18n.toBangla('Signed in as demo.doctor · doctor').includes('ডেমো.ডাক্তার'));
-assert.ok(i18n.toBangla('SYSTEM NORMAL').includes('সিস্টেম স্বাভাবিক'));
+assert.ok(i18n.toBangla('SYSTEM NORMAL').includes('সব ঠিক আছে'));
 assert.ok(i18n.toBangla('Delay 12 ms · RTT 4 ms · Seq 9').includes('১২'));
 assert.strictEqual(i18n.toBangla('WC-2027.1.20-001'), 'WC-2027.1.20-001');
 assert.strictEqual(i18n.toEnglish('স্মার্ট হুইলচেয়ার'), 'Smart Wheelchair');
+// Natural Bangladeshi wording: plain phone-user language, no literal office terms.
+assert.strictEqual(i18n.toBangla('Medicine Reminder'), 'ওষুধ খাওয়ার রিমাইন্ডার');
+assert.strictEqual(i18n.toBangla('No GPS fix received yet.'), 'এখনো সঠিক জিপিএস অবস্থান পাওয়া যায়নি।');
+assert.ok(i18n.toBangla('Use the Project/Device ID from the code and your own dedicated password. Your account role decides which sections appear.').includes('আপনি কে, তার ওপর নির্ভর করে'));
+assert.ok(!Object.values(i18n.PHRASES).some(v => /সিমুলেটেড|স্ক্রিনিং|কনফিগার|ওষুধের স্মরণ|জরুরি থামানো|ব্যাকএন্ড|ফিক্স|ভূমিকা|যত্নচক্র|উপাদান|রেজিস্ট্রি|সাইন ইন|সাইন আউট/.test(v)), 'robotic Bangla term remains');
 
 // Strict 3-colour themes: only six core hex values in CSS, three per mode,
 // and no other hex/rgba colours in dashboard CSS or canvas JS.
 const hexes = [...new Set((css.match(/#[0-9A-Fa-f]{6}\b/g) || []).map(x => x.toUpperCase()))].sort();
-assert.deepStrictEqual(hexes, ['#0E7490', '#17324A', '#1E293B', '#38BDF8', '#F1F5F9', '#F5F9FC'].sort());
+assert.deepStrictEqual(hexes, ['#26332D', '#2F4636', '#526F59', '#A8C3A0', '#F3EBDD', '#FAF6EC'].sort());
 assert.ok(!/rgba?\(/.test(css), 'CSS must derive opacity from core colours');
 for (const f of ['js/app.js', 'js/simulation.js', 'js/gps-maps.js']) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
@@ -54,10 +59,10 @@ function contrast(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 // Primary text/background and accent/on-accent pairs must be readable.
-assert.ok(contrast('#17324A', '#F5F9FC') > 7, 'light text contrast');
-assert.ok(contrast('#F5F9FC', '#0E7490') > 4.5, 'light accent contrast');
-assert.ok(contrast('#F1F5F9', '#1E293B') > 7, 'dark text contrast');
-assert.ok(contrast('#1E293B', '#38BDF8') > 4.5, 'dark accent contrast');
+assert.ok(contrast('#2F4636', '#FAF6EC') > 7, 'light text contrast');
+assert.ok(contrast('#FAF6EC', '#526F59') > 4.5, 'light accent contrast');
+assert.ok(contrast('#F3EBDD', '#26332D') > 7, 'dark text contrast');
+assert.ok(contrast('#26332D', '#A8C3A0') > 4.5, 'dark accent contrast');
 
 // Professional map shell controls/overlays/states exist in both views.
 for (const id of ['mapOverlayDetail','mapRouteDistance','mapRoutePoints','mapFreshness','mapSource',
