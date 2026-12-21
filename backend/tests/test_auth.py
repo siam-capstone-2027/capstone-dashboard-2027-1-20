@@ -6,6 +6,7 @@ from generate_dataset import generate
 class AuthTests(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
+  os.environ['ALLOW_DEV_TOKENS']='0';os.environ['DEMO_AUTH']='1'
   cls.tmp=tempfile.TemporaryDirectory();app.DB_PATH=Path(cls.tmp.name)/'p.sqlite3';app.GZ_PATH=Path(cls.tmp.name)/'missing.gz';generate(app.DB_PATH,count=100,seed=7)
   cls.server=app.ThreadingHTTPServer(('127.0.0.1',0),app.Handler);cls.port=cls.server.server_address[1];threading.Thread(target=cls.server.serve_forever,daemon=True).start()
  @classmethod

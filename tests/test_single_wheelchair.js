@@ -16,3 +16,9 @@ assert(html.includes('id="assignedPatient"')&&html.includes('id="assignmentSetup
 const access=fs.readFileSync(path.join(__dirname,'..','js','access.js'),'utf8');
 assert(access.includes('validateBinding')&&access.includes('assignmentSetup'));
 console.log('single wheelchair tests passed');
+assert.strictEqual(SW.SYSTEM_ID,'WC-2027.1.20-001');
+assert.deepStrictEqual(SW.COMPONENT_IDS,{raspberry_pi:'PI-WC-2027.1.20-001',esp32:'ESP32-WC-2027.1.20-001',arduino_mega:'MEGA-WC-2027.1.20-001'});
+assert.strictEqual(SW.validateBinding({system_id:'OTHER',patient_id:b.patient_id},b).reason,'system_mismatch');
+assert.strictEqual(SW.validateBinding({system_id:SW.SYSTEM_ID,component_id:'PI-WC-2027.1.20-001',patient_id:b.patient_id},b).ok,true);
+assert.strictEqual(SW.validateBinding({system_id:SW.SYSTEM_ID,component_id:'UNKNOWN',patient_id:b.patient_id},b).reason,'component_mismatch');
+assert(html.includes('id="registryPanel"')&&html.includes('id="enrollCareCircle"'));

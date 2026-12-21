@@ -19,6 +19,7 @@ from generate_dataset import generate  # noqa: E402
 class BackendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        os.environ["ALLOW_DEV_TOKENS"] = "1"
         cls.tmp = tempfile.TemporaryDirectory()
         app.DB_PATH = Path(cls.tmp.name) / "patients.sqlite3"
         app.GZ_PATH = Path(cls.tmp.name) / "missing.gz"

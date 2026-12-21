@@ -7,7 +7,7 @@ function apply(){
  el('loginBtn').style.display=logged?'none':'';el('logoutBtn').style.display=logged?'':'none';el('authUsername').disabled=logged;el('authPassword').disabled=logged;
  if(logged){el('backendToken').value=session.access_token;var role=session.account.role==='admin'?'doctor':session.account.role;if(['doctor','patient','caregiver','relative'].indexOf(role)>=0){el('roleSelect').value=role;el('roleSelect').dispatchEvent(new Event('change',{bubbles:true}));}el('roleSelect').disabled=true;}
  else{el('roleSelect').disabled=false;if(el('backendToken').value=== (session&&session.access_token))el('backendToken').value='';}
- window.novaAuth={session:function(){return session},token:function(){return session?session.access_token:''},account:function(){return session?session.account:null},refresh:refresh};
+ window.novaAuth={session:function(){return session},token:function(){return session?session.access_token:''},account:function(){return session?session.account:null},refresh:refresh};document.dispatchEvent(new CustomEvent('nova-auth-change',{detail:{account:session?session.account:null}}));
 }
 async function request(path,body,token){var r=await fetch(backend()+path,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body||{})});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.message||d.error||('HTTP '+r.status));return d}
 async function refresh(){if(!session||!session.refresh_token)return false;try{session=await request('/api/auth/refresh',{refresh_token:session.refresh_token});save();apply();return true}catch(e){session=null;save();apply();return false}}

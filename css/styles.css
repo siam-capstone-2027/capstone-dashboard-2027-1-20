@@ -175,3 +175,64 @@ html[lang="bn"] body{line-height:1.68}html[lang="bn"] .topbar h1,html[lang="bn"]
 .assigned-patient strong{font-size:18px}.assigned-patient small{color:var(--muted)}
 .assignment-setup{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:16px}
 .assignment-setup summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+
+/* ===== Smart Wheelchair redesign 2026-12-20: refreshing, simple, precise ===== */
+:root{
+  --bg:#e9f5f1;--panel:rgba(255,255,255,.94);--panel-solid:#fdfffe;--text:#17323b;--muted:#4f6a72;
+  --line:#c9e2da;--accent:#067a6b;--accent-2:#1d7fb8;--accent-soft:#dff3ec;--control:#ffffff;
+  --control-text:#17323b;--input-border:#7fa39b;--focus:#045c50;--button-text:#ffffff;
+  --warn:#8a5200;--warn-soft:#fdf0d3;--danger:#9c2b2b;--danger-soft:#fbe7e7;
+  --shadow:0 22px 52px rgba(16,84,80,.14);--shadow-soft:0 10px 28px rgba(16,84,80,.09);
+  --glow:rgba(20,184,166,.20);--hero:linear-gradient(120deg,#0b7f6e,#1593a6 55%,#2b7fc4);
+}
+body[data-theme="dark"]{
+  --bg:#10242f;--panel:rgba(24,48,60,.94);--panel-solid:#18303c;--text:#eaf7f3;--muted:#bcd6d2;
+  --line:#31586a;--accent:#43dfc2;--accent-2:#7cc7f2;--accent-soft:#17453f;--control:#132b38;
+  --control-text:#f2fbf8;--input-border:#7ba7b5;--focus:#7df0d6;--button-text:#06302a;
+  --warn:#ffd38a;--warn-soft:#463512;--danger:#ffb4b4;--danger-soft:#4a2028;
+  --shadow:0 24px 56px rgba(4,24,32,.42);--shadow-soft:0 12px 30px rgba(4,24,32,.30);
+  --glow:rgba(67,223,194,.22);--hero:linear-gradient(120deg,#0d6e60,#147d8f 55%,#276aa8);
+}
+body{background:radial-gradient(56rem 30rem at 6% -10%,var(--glow),transparent 62%),radial-gradient(44rem 26rem at 102% 2%,rgba(43,127,196,.16),transparent 60%),linear-gradient(150deg,var(--bg),var(--panel-solid))}
+.skip-link{position:absolute;left:16px;top:-64px;z-index:100;background:var(--panel-solid);color:var(--text);padding:12px 18px;border-radius:12px;border:2px solid var(--accent);font-weight:800;transition:top .25s var(--ease)}
+.skip-link:focus{top:12px}
+.topbar h1{max-width:22ch}
+.section-nav{position:sticky;top:0;z-index:49;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px clamp(12px,3vw,28px) 4px;max-width:1320px;margin:0 auto}
+.section-nav a{color:var(--text);text-decoration:none;font-weight:750;font-size:14px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel-solid) 88%,transparent);box-shadow:var(--shadow-soft);transition:transform .25s var(--ease),background-color .3s var(--ease),border-color .3s var(--ease)}
+.section-nav a:hover{transform:translateY(-2px);background:var(--accent-soft);border-color:var(--accent)}
+.section-nav a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.layout{max-width:1320px}
+[id]{scroll-margin-top:150px}
+.hero-strip{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:20px;align-items:center;padding:26px 28px;border-radius:24px;color:#f4fffc;background:var(--hero);box-shadow:var(--shadow);animation:riseIn .7s var(--ease) both}
+.hero-kicker{margin:0 0 6px;font-size:12px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;opacity:.88}
+.hero-strip h2{margin:0 0 8px;font-size:clamp(22px,3vw,32px);line-height:1.18;letter-spacing:-.02em;text-wrap:balance}
+.hero-strip p{margin:0;opacity:.94;max-width:58ch}
+.hero-chips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hero-chips li{padding:11px 15px;border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-weight:750;backdrop-filter:blur(6px)}
+.vital-card{padding-top:22px}
+.vital-icon{position:absolute;top:16px;right:16px;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:20px;background:var(--accent-soft);color:var(--accent)}
+.vital-heart:before{background:linear-gradient(90deg,#e0657a,#f0937a)}.vital-heart .vital-icon{background:#fdebee;color:#b83a52}
+.vital-oxygen:before{background:linear-gradient(90deg,#2b8fc4,#43c6c0)}.vital-oxygen .vital-icon{background:#e3f3fb;color:#176a99}
+.vital-temp:before{background:linear-gradient(90deg,#e79a3c,#e0657a)}.vital-temp .vital-icon{background:#fdf0dd;color:#9a5b00}
+.vital-battery:before{background:linear-gradient(90deg,#2fa36b,#8bc34a)}.vital-battery .vital-icon{background:#e6f5e9;color:#1e7a4a}
+body[data-theme="dark"] .vital-heart .vital-icon{background:#4a2731;color:#ffb9c6}
+body[data-theme="dark"] .vital-oxygen .vital-icon{background:#173d52;color:#a8dcf7}
+body[data-theme="dark"] .vital-temp .vital-icon{background:#4a3517;color:#ffd9a3}
+body[data-theme="dark"] .vital-battery .vital-icon{background:#1d4630;color:#a9e8c3}
+.panel h2{display:flex;align-items:center;gap:10px}
+.panel h2:before{content:"";flex:0 0 5px;width:5px;height:1.15em;border-radius:99px;background:linear-gradient(180deg,var(--accent),var(--accent-2))}
+.chat-head h2:before{display:none}
+button{background:linear-gradient(120deg,var(--accent),var(--accent-2));color:var(--button-text)}
+.toggle-btn,.chips button,#newChatBtn,.history-delete{background:var(--control);color:var(--control-text)}
+.header-actions .toggle-btn{background:transparent;color:var(--text)}
+.header-actions .toggle-btn:hover{background:var(--accent-soft)}
+.floating-ai{background:var(--hero);color:#f4fffc;box-shadow:0 16px 38px rgba(11,127,110,.38)}
+.msg.user{background:linear-gradient(120deg,var(--accent),var(--accent-2));color:var(--button-text)}
+.status.normal{background:var(--accent-soft);color:var(--accent)}
+body[data-theme="dark"] .status.normal{color:#8ff5df}
+.assignment-setup{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.assignment-setup summary{color:var(--text)}
+details.assignment-setup[open]{border-style:solid}
+code{background:var(--accent-soft);color:var(--text);padding:2px 8px;border-radius:8px;font-size:.92em}
+@media(max-width:900px){.hero-strip{grid-template-columns:1fr}.section-nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}.section-nav::-webkit-scrollbar{display:none}.section-nav a{flex:0 0 auto}}
+@media(max-width:620px){.hero-strip{padding:20px}.topbar h1{max-width:none}[id]{scroll-margin-top:120px}}

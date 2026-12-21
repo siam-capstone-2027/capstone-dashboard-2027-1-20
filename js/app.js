@@ -70,16 +70,22 @@
   document.getElementById('presetFever').addEventListener('click',function(){ preset(76,98,39); });
 
   var GREETING='Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?';
-  var STORE_KEY='wheelchairCompanionChats.v1';
-  var chats=[]; var activeChatId=null;
+  var chats=[]; var activeChatId=null; var loadedStoreKey=null;
+  function storeKey(){
+    var a=window.novaAuth&&window.novaAuth.account();
+    var c=window.dashboardContext||{};
+    var parts=[c.deviceId||'WC-2027.1.20-001',c.patientId||'PT-2026-001',a?a.id:'preview',a?a.role:(c.role||'preview')];
+    return 'wheelchairCompanionChats.v2.'+parts.map(function(x){return encodeURIComponent(String(x))}).join('.');
+  }
   var chatHistoryEl=document.getElementById('chatHistory');
 
   function saveChats(){
-    try{ localStorage.setItem(STORE_KEY, JSON.stringify({chats:chats, activeChatId:activeChatId})); }catch(e){}
+    try{ localStorage.setItem(storeKey(), JSON.stringify({chats:chats, activeChatId:activeChatId})); }catch(e){}
   }
   function loadChats(){
+    chats=[];activeChatId=null;loadedStoreKey=storeKey();
     try{
-      var raw=localStorage.getItem(STORE_KEY);
+      var raw=localStorage.getItem(loadedStoreKey);
       if(!raw) return;
       var data=JSON.parse(raw);
       if(data && Array.isArray(data.chats)) chats=data.chats.filter(function(c){ return c && c.id && Array.isArray(c.messages); });
@@ -171,7 +177,7 @@
     var finish=function(text){addMsg(text,'bot');chat.messages.push({who:'bot',text:text,ts:Date.now()});chat.updatedAt=Date.now();saveChats();renderHistory();renderAlerts();};
     if(window.hybridNova){
       var prof=window.dashboardContext&&window.dashboardContext.profile;
-      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
+      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),system_id:window.dashboardContext&&window.dashboardContext.deviceId,device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion,account_id:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().id:'preview',role:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().role:(window.dashboardContext&&window.dashboardContext.role)},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
     }else finish(companion.reply(q).text);
   }
   document.getElementById('chatForm').addEventListener('submit',function(e){
@@ -182,6 +188,14 @@
   document.querySelectorAll('.chips button').forEach(function(b){
     b.addEventListener('click',function(){ ask(b.getAttribute('data-q')); });
   });
+  function reloadScopedChats(){
+    if(storeKey()===loadedStoreKey) return;
+    loadChats(); resetCompanionContext(activeChat());
+    if(!activeChat()){makeChat();return;}
+    renderHistory(); renderMessages();
+  }
+  document.addEventListener('nova-auth-change',reloadScopedChats);
+  document.addEventListener('dashboard-context',reloadScopedChats);
   document.getElementById('newChatBtn').addEventListener('click',function(){
     makeChat();
     document.getElementById('chatInput').focus();
@@ -216,9 +230,9 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }
-  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});companion.alerts=[];update(false);renderAlerts();});
+  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
   window.refreshDashboardVitals=function(){update(false);};
   window.dashboardCompanion=companion;
-  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision==='SYSTEM NORMAL'){companion.alerts=[];renderAlerts();}else{ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
+  document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
   update(false);
 })();

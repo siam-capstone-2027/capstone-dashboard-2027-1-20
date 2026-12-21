@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 ROLES={"admin","doctor","patient","caregiver","relative","device"}
 PERMISSIONS={
  "admin":{"*"},
- "doctor":{"wheelchair:read","assignment:change","patient:read","patient:create","patient:update","medication:create","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
- "caregiver":{"wheelchair:read","patient:read","patient:update_care","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
- "patient":{"wheelchair:read","patient:read_self","prescription:upload","telemetry:read","ai:use","sync:write"},
- "relative":{"wheelchair:read","patient:read_limited","telemetry:read","ai:use","sync:write"},
- "device":{"wheelchair:read","patient:read_device","telemetry:write","telemetry:read","sync:write","essential:read"},
+ "doctor":{"registry:read","wheelchair:read","assignment:change","patient:read","patient:create","patient:update","medication:create","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
+ "caregiver":{"registry:read","wheelchair:read","patient:read","patient:update_care","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
+ "patient":{"registry:read","wheelchair:read","patient:read_self","prescription:upload","telemetry:read","ai:use","sync:write"},
+ "relative":{"registry:read","wheelchair:read","patient:read_limited","telemetry:read","ai:use","sync:write"},
+ "device":{"registry:read","wheelchair:read","patient:read_device","telemetry:write","telemetry:read","ai:use","sync:write","essential:read"},
 }
 ACCESS_TTL=int(os.environ.get("ACCESS_TOKEN_TTL_SECONDS","900"))
 REFRESH_TTL=int(os.environ.get("REFRESH_TOKEN_TTL_SECONDS","2592000"))
@@ -32,23 +32,29 @@ def can(auth,permission): return bool(auth and ("*" in PERMISSIONS.get(auth.get(
 
 def ensure_auth_tables(con):
  con.executescript("""
- CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,role TEXT NOT NULL,subject TEXT,patient_public_id TEXT,device_id TEXT,password_hash TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,failed_logins INTEGER NOT NULL DEFAULT 0,locked_until INTEGER NOT NULL DEFAULT 0,simulated INTEGER NOT NULL DEFAULT 1,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,role TEXT NOT NULL,subject TEXT,patient_public_id TEXT,device_id TEXT,system_id TEXT,component_id TEXT,password_hash TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,failed_logins INTEGER NOT NULL DEFAULT 0,locked_until INTEGER NOT NULL DEFAULT 0,simulated INTEGER NOT NULL DEFAULT 1,created_at TEXT,updated_at TEXT);
  CREATE TABLE IF NOT EXISTS sessions(id INTEGER PRIMARY KEY,account_id INTEGER NOT NULL REFERENCES accounts(id),access_hash TEXT UNIQUE NOT NULL,refresh_hash TEXT UNIQUE NOT NULL,access_expires INTEGER NOT NULL,refresh_expires INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,created_at TEXT,last_used_at TEXT,ip TEXT,user_agent TEXT);
  CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY,created_at TEXT,actor TEXT,role TEXT,action TEXT,resource TEXT,outcome TEXT,ip TEXT,details_json TEXT);
  CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY,created_at INTEGER,username TEXT,ip TEXT,success INTEGER);
- """);con.commit();bootstrap(con)
+ """)
+ cols={r[1] for r in con.execute("PRAGMA table_info(accounts)")}
+ if "system_id" not in cols:con.execute("ALTER TABLE accounts ADD COLUMN system_id TEXT")
+ if "component_id" not in cols:con.execute("ALTER TABLE accounts ADD COLUMN component_id TEXT")
+ con.commit();bootstrap(con)
 
 def audit(con,actor,role,action,resource,outcome,ip="",details=None):
  try:
   con.execute("INSERT INTO audit_log(created_at,actor,role,action,resource,outcome,ip,details_json) VALUES (?,?,?,?,?,?,?,?)",(now(),actor or "anonymous",role or "",action,resource,outcome,ip,json.dumps(details or {})));con.commit()
  except Exception:pass
 
-def create_account(con,username,password,role,subject=None,patient_public_id=None,device_id=None,simulated=True,replace=False):
+def create_account(con,username,password,role,subject=None,patient_public_id=None,device_id=None,simulated=True,replace=False,system_id=None,component_id=None,commit=True):
  if role not in ROLES:raise ValueError("invalid_role")
  if len(password)<10:raise ValueError("password_too_short")
- sql="INSERT INTO accounts(username,role,subject,patient_public_id,device_id,password_hash,simulated,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)"
- if replace:sql+=" ON CONFLICT(username) DO UPDATE SET role=excluded.role,subject=excluded.subject,patient_public_id=excluded.patient_public_id,device_id=excluded.device_id,password_hash=excluded.password_hash,active=1,failed_logins=0,locked_until=0,updated_at=excluded.updated_at"
- cur=con.execute(sql,(username.strip().lower(),role,subject,patient_public_id,device_id,hash_password(password),1 if simulated else 0,now(),now()));con.commit();return cur.lastrowid
+ sql="INSERT INTO accounts(username,role,subject,patient_public_id,device_id,system_id,component_id,password_hash,simulated,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+ if replace:sql+=" ON CONFLICT(username) DO UPDATE SET role=excluded.role,subject=excluded.subject,patient_public_id=excluded.patient_public_id,device_id=excluded.device_id,system_id=excluded.system_id,component_id=excluded.component_id,password_hash=excluded.password_hash,active=1,failed_logins=0,locked_until=0,updated_at=excluded.updated_at"
+ cur=con.execute(sql,(username.strip().lower(),role,subject,patient_public_id,device_id,system_id or device_id,component_id,hash_password(password),1 if simulated else 0,now(),now()));
+ if commit:con.commit()
+ return cur.lastrowid
 
 def bootstrap(con):
  raw=os.environ.get("BOOTSTRAP_ACCOUNTS_JSON","")
@@ -64,15 +70,15 @@ def bootstrap(con):
    {"username":"patient.demo","password":pw,"role":"patient","subject":patient,"patient_public_id":patient},
    {"username":"caregiver.demo","password":pw,"role":"caregiver","subject":"CG-000001","patient_public_id":patient},
    {"username":"relative.demo","password":pw,"role":"relative","subject":patient,"patient_public_id":patient},
-   {"username":"wheelchair.device","password":pw,"role":"device","subject":device,"patient_public_id":patient,"device_id":device},
+   {"username":"wheelchair.device","password":pw,"role":"device","subject":"PI-"+device,"patient_public_id":patient,"device_id":device,"system_id":device,"component_id":"PI-"+device},
   ]
  for a in accounts:
   if a.get("username") and a.get("password") and a.get("role") in ROLES:
    exists=con.execute("SELECT id FROM accounts WHERE username=?",(a["username"].lower(),)).fetchone()
-   if not exists:create_account(con,a["username"],a["password"],a["role"],a.get("subject"),a.get("patient_public_id"),a.get("device_id"),simulated=True)
+   if not exists:create_account(con,a["username"],a["password"],a["role"],a.get("subject"),a.get("patient_public_id"),a.get("device_id"),simulated=True,system_id=a.get("system_id"),component_id=a.get("component_id"))
 
 def public_account(row):
- return {"id":row["id"],"username":row["username"],"role":row["role"],"subject":row["subject"],"patient_id":row["patient_public_id"],"device_id":row["device_id"],"simulated":bool(row["simulated"]),"permissions":sorted(PERMISSIONS[row["role"]])}
+ return {"id":row["id"],"username":row["username"],"role":row["role"],"subject":row["subject"],"patient_id":row["patient_public_id"],"device_id":row["device_id"],"system_id":row["system_id"],"component_id":row["component_id"],"simulated":bool(row["simulated"]),"permissions":sorted(PERMISSIONS[row["role"]])}
 
 def issue_session(con,account,ip="",ua=""):
  access=secrets.token_urlsafe(32);refresh=secrets.token_urlsafe(48);t=epoch()
@@ -101,7 +107,7 @@ def authenticate(con,token):
  row=con.execute("""SELECT a.*,s.id session_id,s.access_expires FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.access_hash=? AND s.revoked=0 AND a.active=1""",(token_hash(token),)).fetchone()
  if not row or row["access_expires"]<=epoch():return None
  con.execute("UPDATE sessions SET last_used_at=? WHERE id=?",(now(),row["session_id"]));con.commit()
- return {"account_id":row["id"],"username":row["username"],"role":row["role"],"subject":row["subject"],"patient_id":row["patient_public_id"],"device_id":row["device_id"],"session_id":row["session_id"],"simulated":bool(row["simulated"])}
+ return {"account_id":row["id"],"username":row["username"],"role":row["role"],"subject":row["subject"],"patient_id":row["patient_public_id"],"device_id":row["device_id"],"system_id":row["system_id"],"component_id":row["component_id"],"session_id":row["session_id"],"simulated":bool(row["simulated"])}
 
 def refresh(con,refresh_token,ip="",ua=""):
  row=con.execute("""SELECT a.*,s.id session_id,s.refresh_expires FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.refresh_hash=? AND s.revoked=0 AND a.active=1""",(token_hash(refresh_token or ""),)).fetchone()

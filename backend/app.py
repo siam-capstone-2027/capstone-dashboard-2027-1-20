@@ -25,6 +25,8 @@ from generate_dataset import ALLERGIES, CONDITIONS, generate
 from live_link import Hub
 from prescription import compare_live, extract_pdf_text, parse_prescription
 import auth as authmod
+import registry as registrymod
+import chatbot_scope as scopemod
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "patients.sqlite3"))
@@ -63,6 +65,8 @@ def connect() -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys=ON")
     con.execute("PRAGMA journal_mode=WAL")
     authmod.ensure_auth_tables(con)
+    registrymod.ensure_default_registry(con, DEVICE_ID)
+    scopemod.ensure_scope_tables(con)
     return con
 
 
@@ -117,16 +121,37 @@ def get_patient(con: sqlite3.Connection, public_id: str):
 
 def can_access(auth: dict, patient_public_id: str, con=None) -> bool:
     if auth["role"] == "admin": return True
-    if auth.get("patient_id") == patient_public_id: return True
-    if auth["role"] in {"patient", "relative", "device"}: return auth.get("subject") == patient_public_id
-    if con is not None and auth["role"] in {"doctor", "caregiver"}:
-        row=get_patient(con, patient_public_id)
-        if not row: return False
-        return auth.get("subject") in {row["doctor_public_id"], row["caregiver_public_id"]}
-    # Legacy dev tokens are scoped to first simulated patient.
-    return patient_public_id == "PAT-000001"
+    if con is not None:
+        # Database links derived from the authenticated account are the
+        # authority. A stale account patient_id never grants doctor or
+        # caregiver access after reassignment.
+        return patient_public_id in scopemod.allowed_patient_ids(con, auth)
+    if auth["role"] in {"patient", "relative", "device"}:
+        return auth.get("patient_id") == patient_public_id or auth.get("subject") == patient_public_id
+    return auth.get("patient_id") == patient_public_id
 
-DEVICE_ID = os.environ.get("WHEELCHAIR_DEVICE_ID", "WC-2027.1.20-001")
+def essential_payload(con, auth, scope):
+    public_id=scope["patient_id"]; row=get_patient(con,public_id)
+    if not row:return None
+    payload=patient_payload(row,auth["role"])
+    meds=[dict(m) for m in con.execute("SELECT * FROM medications WHERE patient_id=? ORDER BY schedule,medicine",(row["id"],))]
+    rx=con.execute("SELECT * FROM prescriptions WHERE patient_id=? AND status LIKE 'verified%' ORDER BY id DESC LIMIT 1",(row["id"],)).fetchone()
+    assignment=get_assignment(con) or {}
+    return {"namespace_id":scope["namespace_id"],"scope":scopemod.public_scope(scope),
+      "system_id":scope["system_id"],"device_id":scope["system_id"],"components":registrymod.COMPONENT_IDS,
+      "assignment_version":assignment.get("version",1) if assignment.get("patient_public_id")==public_id else None,
+      "patient_id":public_id,"profile":payload,
+      "verified_prescription":{**(dict(rx) if rx else {}),"status":"verified","version":rx["id"] if rx else 1},
+      "medications":meds,"doctor":{"name":row["doctor_name"],"specialty":row["doctor_specialty"]},
+      "caregiver":{"name":row["caregiver_name"]},"relative":{"name":row["relative_name"],"relationship":row["relative_relationship"]},
+      "allergies":payload.get("allergies",[]),"reminders":meds,
+      "recent_context":scopemod.recent_context(con,scope),
+      "emergency":{"note":payload.get("emergency_note","")},
+      "voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},
+      "version":rx["id"] if rx else 1}
+
+DEVICE_ID = os.environ.get("SYSTEM_ID") or os.environ.get("WHEELCHAIR_ID") or os.environ.get("WHEELCHAIR_DEVICE_ID", registrymod.SYSTEM_ID)
+SYSTEM_ID = DEVICE_ID
 def get_assignment(con):
     row=con.execute("SELECT * FROM wheelchair_assignments WHERE device_id=?",(DEVICE_ID,)).fetchone()
     if row:return dict(row)
@@ -139,9 +164,107 @@ def binding_error(con,data):
     a=get_assignment(con)
     if not a:return "no_assignment"
     if data.get("device_id") and data.get("device_id")!=a["device_id"]:return "device_mismatch"
+    if (data.get("system_id") or data.get("wheelchair_id")) and (data.get("system_id") or data.get("wheelchair_id"))!=a["device_id"]:return "system_mismatch"
     if data.get("patient_id") and data.get("patient_id")!=a["patient_public_id"]:return "patient_mismatch"
     if data.get("assignment_version") not in (None,"") and int(data.get("assignment_version"))!=int(a["version"]):return "assignment_version_mismatch"
     return None
+
+
+def registry_visible(con,auth,system):
+    if not system:return False
+    if auth["role"]=="admin":return True
+    if auth.get("system_id")==system["system_id"]:return True
+    return bool(system.get("patient_public_id") and can_access(auth,system["patient_public_id"],con))
+
+def _next_public_id(con,table,prefix):
+    next_id=con.execute(f"SELECT COALESCE(MAX(id),0)+1 FROM {table}").fetchone()[0]
+    return next_id,f"{prefix}-{next_id:06d}" if prefix!="DOC" else f"DOC-{next_id:05d}"
+
+def _mask_from_names(values,labels):
+    return sum(1<<labels.index(v) for v in values or [] if v in labels)
+
+def enroll_care_circle(con,data,actor):
+    """Create patient, doctor, caregiver, relatives and accounts atomically."""
+    system_id=registrymod.clean_id(data.get("system_id") or DEVICE_ID,"system_id")
+    system=con.execute("SELECT * FROM systems WHERE system_id=?",(system_id,)).fetchone()
+    if not system:raise ValueError("system_not_found")
+    patient_data=data.get("patient") or {};doctor_data=data.get("doctor") or {};caregiver_data=data.get("caregiver") or {};relatives=data.get("relatives") or []
+    if not patient_data.get("name") or not doctor_data.get("name") or not caregiver_data.get("name"):
+        raise ValueError("patient_doctor_caregiver_names_required")
+    if not isinstance(relatives,list) or not relatives:raise ValueError("at_least_one_relative_required")
+    for label,item in [("patient",patient_data),("doctor",doctor_data),("caregiver",caregiver_data)]+[(f"relative_{i+1}",x) for i,x in enumerate(relatives)]:
+        account=item.get("account") or {}
+        if not account.get("username") or not account.get("password"):raise ValueError(f"{label}_account_required")
+        if not item.get("name"):raise ValueError(f"{label}_name_required")
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        # Doctor: reuse an explicitly supplied existing public ID, else create.
+        doctor_public=doctor_data.get("public_id")
+        doctor=con.execute("SELECT * FROM doctors WHERE public_id=?",(doctor_public,)).fetchone() if doctor_public else None
+        if doctor:
+            doctor_id=doctor["id"]
+        else:
+            doctor_id,generated=_next_public_id(con,"doctors","DOC");doctor_public=doctor_public or generated
+            con.execute("INSERT INTO doctors VALUES (?,?,?,?,?,?,?,?)",(doctor_id,doctor_public,doctor_data["name"],doctor_data.get("specialty","General Medicine"),doctor_data.get("hospital",""),doctor_data.get("district","Dhaka"),doctor_data.get("email",f"{doctor_public.lower()}@example.invalid"),doctor_data.get("phone_masked","")))
+        caregiver_public=caregiver_data.get("public_id")
+        caregiver=con.execute("SELECT * FROM caregivers WHERE public_id=?",(caregiver_public,)).fetchone() if caregiver_public else None
+        if caregiver:
+            caregiver_id=caregiver["id"]
+        else:
+            caregiver_id,generated=_next_public_id(con,"caregivers","CG");caregiver_public=caregiver_public or generated
+            con.execute("INSERT INTO caregivers VALUES (?,?,?,?,?,?,?)",(caregiver_id,caregiver_public,caregiver_data["name"],caregiver_data.get("district","Dhaka"),caregiver_data.get("email",f"{caregiver_public.lower()}@example.invalid"),caregiver_data.get("phone_masked",""),caregiver_data.get("training_level","Family caregiver")))
+        patient_id,generated=_next_public_id(con,"patients","PAT");patient_public=patient_data.get("public_id") or generated
+        if con.execute("SELECT 1 FROM patients WHERE public_id=?",(patient_public,)).fetchone():raise ValueError("duplicate_patient_id")
+        con.execute("""INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",(
+            patient_id,patient_public,patient_data["name"],int(patient_data.get("age",60)),patient_data.get("sex","Other"),
+            patient_data.get("blood_group","O+"),patient_data.get("district","Dhaka"),patient_data.get("mobility","Manual wheelchair"),
+            patient_data.get("risk_level","Moderate"),_mask_from_names(patient_data.get("conditions",[]),CONDITIONS),
+            _mask_from_names(patient_data.get("allergies",[]),ALLERGIES) or (1<<(len(ALLERGIES)-1)),doctor_id,caregiver_id,
+            patient_data.get("email",f"{patient_public.lower()}@example.invalid"),patient_data.get("phone_masked",""),
+            patient_data.get("emergency_note","Call relative first"),int(patient_data.get("hr",75)),int(patient_data.get("spo2",97)),
+            float(patient_data.get("temp_c",36.5)),int(patient_data.get("battery",82)),patient_data.get("motion_status","Stationary"),
+            patient_data.get("connection_status","Connection Lost"),datetime.now(timezone.utc).isoformat()))
+        relative_rows=[]
+        for index,item in enumerate(relatives):
+            relative_id,generated=_next_public_id(con,"relatives","REL");relative_public=item.get("public_id") or generated
+            if con.execute("SELECT 1 FROM relatives WHERE public_id=?",(relative_public,)).fetchone():raise ValueError("duplicate_relative_id")
+            # Existing schema stores one primary relative row. Extra relatives
+            # are preserved in care_circle_members and accounts below.
+            if index==0:
+                con.execute("INSERT INTO relatives VALUES (?,?,?,?,?,?,?,?)",(relative_id,relative_public,patient_id,item["name"],item.get("relationship","Relative"),item.get("email",f"{relative_public.lower()}@example.invalid"),item.get("phone_masked",""),int(item.get("alert_priority",1))))
+            relative_rows.append((relative_public,item))
+        accounts=[]
+        specs=[
+            ("patient",patient_data,patient_public),("doctor",doctor_data,doctor_public),
+            ("caregiver",caregiver_data,caregiver_public),
+        ]+[("relative",item,public) for public,item in relative_rows]
+        for role,item,subject in specs:
+            account=item["account"]
+            account_id=authmod.create_account(con,account["username"],account["password"],role,subject=subject,
+                patient_public_id=patient_public,device_id=system_id,system_id=system_id,component_id=None,
+                simulated=bool(data.get("simulated",True)),commit=False)
+            accounts.append({"id":account_id,"username":account["username"].strip().lower(),"role":role,"subject":subject})
+            con.execute("""INSERT INTO care_circle_members(system_id,patient_public_id,role,person_public_id,account_id,name,relationship,created_at)
+                           VALUES (?,?,?,?,?,?,?,?)""",(system_id,patient_public,role,subject,account_id,item["name"],item.get("relationship",""),registrymod.now()))
+        assignment=None
+        if data.get("assign_to_system",True):
+            old=con.execute("SELECT * FROM wheelchair_assignments WHERE device_id=?",(system_id,)).fetchone()
+            version=int(old["version"])+1 if old else 1;stamp=registrymod.now()
+            con.execute("""INSERT INTO wheelchair_assignments VALUES (?,?,?,?,?,?)
+                           ON CONFLICT(device_id) DO UPDATE SET patient_id=excluded.patient_id,patient_public_id=excluded.patient_public_id,
+                           assigned_by_role=excluded.assigned_by_role,assigned_at=excluded.assigned_at,version=excluded.version""",
+                        (system_id,patient_id,patient_public,"admin",stamp,version))
+            con.execute("UPDATE systems SET patient_public_id=?,updated_at=? WHERE system_id=?",(patient_public,stamp,system_id))
+            con.execute("UPDATE system_components SET patient_public_id=?,updated_at=? WHERE system_id=?",(patient_public,stamp,system_id))
+            assignment={"system_id":system_id,"device_id":system_id,"patient_id":patient_public,"version":version}
+        con.commit()
+    except Exception:
+        con.rollback();raise
+    return {"system":registrymod.get_system(con,system_id),"patient":patient_payload(get_patient(con,patient_public),"admin"),
+            "doctor":{"public_id":doctor_public,"name":doctor_data["name"]},
+            "caregiver":{"public_id":caregiver_public,"name":caregiver_data["name"]},
+            "relatives":[{"public_id":public,"name":item["name"],"relationship":item.get("relationship","Relative")} for public,item in relative_rows],
+            "accounts":accounts,"assignment":assignment}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -160,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin in allowed:
             self.send_header("Access-Control-Allow-Origin", origin); self.send_header("Vary", "Origin")
         self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY"); self.send_header("Referrer-Policy", "no-referrer"); self.send_header("Cache-Control", "no-store"); self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-ID, X-Patient-ID, X-Assignment-Version")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-ID, X-System-ID, X-Component-ID, X-Patient-ID, X-Assignment-Version")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
@@ -219,18 +342,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"simulated": True, "real_patients": 0, "counts": counts,
                                             "role": auth["role"]})
             if path == "/api/auth/me":
-                return self.send_json(200, {"account": auth, "permissions": sorted(authmod.PERMISSIONS.get(auth["role"],[]))})
+                scope=scopemod.resolve_scope(con,auth,DEVICE_ID,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                return self.send_json(200, {"account": auth, "permissions": sorted(authmod.PERMISSIONS.get(auth["role"],[])), "chatbot_scope": scopemod.public_scope(scope) if scope else None})
             if path == "/api/admin/audit":
                 if not self.require_permission(auth,"audit:read"): return
                 rows=con.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200").fetchall(); return self.send_json(200,{"items":[dict(r) for r in rows]})
             if path == "/api/admin/accounts":
                 if auth["role"]!="admin": return self.send_json(403,{"error":"admin_required"})
-                rows=con.execute("SELECT id,username,role,subject,patient_public_id,device_id,active,failed_logins,locked_until,simulated,created_at FROM accounts ORDER BY id").fetchall(); return self.send_json(200,{"items":[dict(r) for r in rows]})
+                rows=con.execute("SELECT id,username,role,subject,patient_public_id,device_id,system_id,component_id,active,failed_logins,locked_until,simulated,created_at FROM accounts ORDER BY id").fetchall(); return self.send_json(200,{"items":[dict(r) for r in rows]})
+            if path == "/api/admin/systems":
+                if auth["role"]!="admin":return self.send_json(403,{"error":"admin_required"})
+                return self.send_json(200,{"items":registrymod.list_systems(con)})
+            if path.startswith("/api/systems/"):
+                system_id=path.split("/")[3];system=registrymod.get_system(con,system_id)
+                if not system:return self.send_json(404,{"error":"system_not_found"})
+                if not registry_visible(con,auth,system):return self.send_json(403,{"error":"system_scope_forbidden"})
+                return self.send_json(200,{"system":system,"role":auth["role"]})
             if path == "/api/wheelchair":
                 a=get_assignment(con)
                 if a and not can_access(auth,a["patient_public_id"],con): return self.send_json(403,{"error":"patient_scope_forbidden"})
                 row=get_patient(con,a["patient_public_id"]) if a else None
-                return self.send_json(200,{"mode":"single_wheelchair","assignment":a,"patient":patient_payload(row,auth["role"]) if row else None,"role":auth["role"]})
+                return self.send_json(200,{"mode":"single_wheelchair","system_id":DEVICE_ID,"assignment":a,"system":registrymod.get_system(con,DEVICE_ID),"patient":patient_payload(row,auth["role"]) if row else None,"role":auth["role"]})
             if path == "/api/patients":
                 if auth["role"] != "admin":
                     pid=auth.get("patient_id") or (get_assignment(con) or {}).get("patient_public_id")
@@ -269,9 +401,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not row:
                     return self.send_json(404, {"error": "patient_not_found"})
                 if len(parts) == 5 and parts[4] == "essential":
-                    payload=patient_payload(row,auth["role"]); meds=[dict(m) for m in con.execute("SELECT * FROM medications WHERE patient_id=? ORDER BY schedule,medicine",(row["id"],))]
-                    rx=con.execute("SELECT * FROM prescriptions WHERE patient_id=? AND status LIKE 'verified%' ORDER BY id DESC LIMIT 1",(row["id"],)).fetchone()
-                    return self.send_json(200,{"device_id":DEVICE_ID,"assignment_version":(get_assignment(con) or {}).get("version",1),"patient_id":public_id,"profile":payload,"verified_prescription":{**(dict(rx) if rx else {}),"status":"verified","version":rx["id"] if rx else 1},"medications":meds,"doctor":{"name":row["doctor_name"],"specialty":row["doctor_specialty"]},"caregiver":{"name":row["caregiver_name"]},"relative":{"name":row["relative_name"],"relationship":row["relative_relationship"]},"allergies":payload.get("allergies",[]),"reminders":meds,"recent_context":[],"emergency":{"note":payload.get("emergency_note","")},"voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},"version":rx["id"] if rx else 1})
+                    scope=scopemod.resolve_scope(con,auth,DEVICE_ID,selected_patient_id=public_id,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                    if not scope or scope["patient_id"]!=public_id:
+                        return self.send_json(403, {"error": "forbidden", "message": scopemod.GENERIC_REFUSAL})
+                    return self.send_json(200,essential_payload(con,auth,scope))
                 if len(parts) == 5 and parts[4] == "medications":
                     meds = con.execute("""SELECT m.*, d.public_id prescriber_public_id, d.name prescriber_name
                         FROM medications m JOIN doctors d ON d.id=m.prescriber_doctor_id
@@ -285,6 +418,11 @@ class Handler(BaseHTTPRequestHandler):
                 payload["medications"] = [dict(m) for m in con.execute(
                     "SELECT * FROM medications WHERE patient_id=? ORDER BY schedule, medicine", (row["id"],))]
                 return self.send_json(200, payload)
+            if path == "/api/ai/history":
+                selected=q.get("selected_patient_id",[None])[0]
+                scope=scopemod.resolve_scope(con,auth,DEVICE_ID,selected_patient_id=selected,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                if not scope:return self.send_json(403,{"error":"forbidden","message":scopemod.GENERIC_REFUSAL})
+                return self.send_json(200,{"scope":scopemod.public_scope(scope),"items":scopemod.recent_context(con,scope)})
             if path == "/api/doctors":
                 if not self.require_permission(auth,"doctor:read"): return
                 limit = min(max(int(q.get("limit", ["25"])[0]), 1), 100)
@@ -323,13 +461,14 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/patients/") and path.endswith("/prescriptions/parse"):
             if not self.require_permission(auth,"prescription:upload"): return
             public_id=path.split("/")[3]
-            if not can_access(auth,public_id,con):return self.send_json(403,{"error":"forbidden"})
             length=int(self.headers.get("Content-Length","0") or 0);raw=self.rfile.read(length)
             con=connect()
             try:
+                if not can_access(auth,public_id,con):return self.send_json(403,{"error":"forbidden"})
                 row=get_patient(con,public_id)
                 if not row:return self.send_json(404,{"error":"patient_not_found"})
-                err=binding_error(con,{"device_id":self.headers.get("X-Device-ID"),"patient_id":public_id,"assignment_version":self.headers.get("X-Assignment-Version")})
+                identity={"device_id":self.headers.get("X-Device-ID"),"system_id":self.headers.get("X-System-ID"),"component_id":self.headers.get("X-Component-ID"),"patient_id":public_id,"assignment_version":self.headers.get("X-Assignment-Version")}
+                err=binding_error(con,identity) or registrymod.validate_device_binding(con,auth,identity,get_assignment(con))
                 if err:return self.send_json(409,{"error":err,"message":"Prescription does not match assigned wheelchair patient."})
                 patient=patient_payload(row,auth["role"]);text=extract_pdf_text(raw)
                 if len(text)<20:return self.send_json(422,{"error":"no_extractable_text","message":"Upload a text PDF or verify manually."})
@@ -347,10 +486,43 @@ class Handler(BaseHTTPRequestHandler):
             if path in {"/api/auth/logout","/api/auth/logout-all"}:
                 if "account_id" not in auth: return self.send_json(400,{"error":"session_required"})
                 authmod.logout(con,auth,path.endswith("logout-all")); return self.send_json(200,{"status":"logged_out"})
+            if path == "/api/admin/systems":
+                if auth["role"]!="admin":return self.send_json(403,{"error":"admin_required"})
+                try:
+                    con.execute("BEGIN IMMEDIATE");system=registrymod.enroll_system(con,data,auth.get("username","admin"),commit=False);con.commit()
+                except Exception as exc:
+                    con.rollback();code=409 if str(exc).startswith("duplicate_") else 400;return self.send_json(code,{"error":str(exc)})
+                authmod.audit(con,auth.get("username"),auth["role"],"registry.system_enroll",system["system_id"],"success",self.client_ip())
+                return self.send_json(201,{"system":system})
+            if path.startswith("/api/admin/systems/") and path.endswith("/components"):
+                if auth["role"]!="admin":return self.send_json(403,{"error":"admin_required"})
+                system_id=path.split("/")[4]
+                try:
+                    con.execute("BEGIN IMMEDIATE");component=registrymod.enroll_component(con,system_id,data,auth.get("username","admin"),commit=False)
+                    account=None
+                    if data.get("account"):
+                        acct=data["account"];system=registrymod.get_system(con,system_id)
+                        account_id=authmod.create_account(con,acct["username"],acct["password"],"device",subject=component["component_id"],
+                            patient_public_id=component.get("patient_public_id"),device_id=system_id,system_id=system_id,
+                            component_id=component["component_id"],simulated=bool(data.get("simulated",True)),commit=False)
+                        account={"id":account_id,"username":acct["username"].strip().lower(),"role":"device","system_id":system_id,"component_id":component["component_id"]}
+                    con.commit()
+                except Exception as exc:
+                    con.rollback();code=409 if str(exc).startswith("duplicate_") else 400;return self.send_json(code,{"error":str(exc)})
+                authmod.audit(con,auth.get("username"),auth["role"],"registry.component_enroll",component["component_id"],"success",self.client_ip(),{"system_id":system_id})
+                return self.send_json(201,{"component":component,"account":account,"system":registrymod.get_system(con,system_id)})
+            if path == "/api/admin/care-circle":
+                if auth["role"]!="admin":return self.send_json(403,{"error":"admin_required"})
+                try:result=enroll_care_circle(con,data,auth.get("username","admin"))
+                except Exception as exc:
+                    code=409 if str(exc).startswith("duplicate_") or "UNIQUE constraint" in str(exc) else 400
+                    return self.send_json(code,{"error":str(exc)})
+                authmod.audit(con,auth.get("username"),auth["role"],"registry.care_circle_enroll",result["patient"]["public_id"],"success",self.client_ip(),{"system_id":result["system"]["system_id"],"accounts":len(result["accounts"])})
+                return self.send_json(201,result)
             if path == "/api/admin/accounts":
                 if auth["role"]!="admin": return self.send_json(403,{"error":"admin_required"})
                 try:
-                    aid=authmod.create_account(con,data["username"],data["password"],data["role"],data.get("subject"),data.get("patient_id"),data.get("device_id"),simulated=bool(data.get("simulated",True)))
+                    aid=authmod.create_account(con,data["username"],data["password"],data["role"],data.get("subject"),data.get("patient_id"),data.get("device_id") or data.get("system_id"),simulated=bool(data.get("simulated",True)),system_id=data.get("system_id") or data.get("device_id"),component_id=data.get("component_id"))
                 except Exception as exc: return self.send_json(400,{"error":str(exc)})
                 authmod.audit(con,auth.get("username"),auth["role"],"account.create",data["username"],"success",self.client_ip())
                 return self.send_json(201,{"id":aid,"username":data["username"].lower(),"role":data["role"]})
@@ -363,12 +535,25 @@ class Handler(BaseHTTPRequestHandler):
                 public_id=str(data.get("patient_id",""));row=get_patient(con,public_id)
                 if not row:return self.send_json(404,{"error":"patient_not_found"})
                 old=get_assignment(con);version=int(old["version"])+1 if old else 1;now=datetime.now(timezone.utc).isoformat()
-                con.execute("INSERT INTO wheelchair_assignments VALUES (?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET patient_id=excluded.patient_id,patient_public_id=excluded.patient_public_id,assigned_by_role=excluded.assigned_by_role,assigned_at=excluded.assigned_at,version=excluded.version",(DEVICE_ID,row["id"],public_id,auth["role"],now,version));con.commit()
+                con.execute("INSERT INTO wheelchair_assignments VALUES (?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET patient_id=excluded.patient_id,patient_public_id=excluded.patient_public_id,assigned_by_role=excluded.assigned_by_role,assigned_at=excluded.assigned_at,version=excluded.version",(DEVICE_ID,row["id"],public_id,auth["role"],now,version));con.execute("UPDATE systems SET patient_public_id=?,updated_at=? WHERE system_id=?",(public_id,now,DEVICE_ID));con.execute("UPDATE system_components SET patient_public_id=?,updated_at=? WHERE system_id=?",(public_id,now,DEVICE_ID));con.commit()
                 authmod.audit(con,auth.get("username"),auth["role"],"wheelchair.assignment",public_id,"success",self.client_ip(),{"version":version})
                 return self.send_json(200,{"mode":"single_wheelchair","assignment":get_assignment(con),"patient":patient_payload(row,auth["role"])})
             if path == "/api/ai/reply":
                 if not self.require_permission(auth,"ai:use"): return
-                msg=str(data.get("message","")); ctx=data.get("context",{}); ess=ctx.get("essential",{}) if isinstance(ctx,dict) else {}
+                msg=str(data.get("message",""))[:4000]
+                ctx=data.get("context",{}) if isinstance(data.get("context",{}),dict) else {}
+                # Only a doctor selection is read from the client. Essential
+                # data, recent context and patient identity in the request
+                # are ignored and rebuilt from the authenticated scope.
+                selected=data.get("selected_patient_id") or ctx.get("selected_patient_id")
+                scope=scopemod.resolve_scope(con,auth,DEVICE_ID,selected_patient_id=selected,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                if not scope:
+                    return self.send_json(403,{"error":"forbidden","reply":scopemod.GENERIC_REFUSAL,"message":scopemod.GENERIC_REFUSAL})
+                ess=essential_payload(con,auth,scope) or {}
+                if scopemod.cross_patient_request(msg,scope):
+                    reply=scopemod.GENERIC_REFUSAL
+                    scopemod.record_exchange(con,scope,msg,reply,"scope_refusal")
+                    return self.send_json(200,{"reply":reply,"source":"scope_guard","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope)})
                 low=msg.lower(); meds=ess.get("medications") or []
                 if any(x in low for x in ["chest pain","ambulance","emergency","cannot breathe"]):
                     reply="I am treating this as urgent. Please stay still. I will raise an emergency alert now. Call emergency help immediately if symptoms are severe."
@@ -378,28 +563,56 @@ class Handler(BaseHTTPRequestHandler):
                     reply=("Your verified routine includes "+", ".join(str(m.get("medicine") or m.get("name"))+" "+str(m.get("strength",""))+" at "+str(m.get("schedule") or m.get("time","")) for m in meds[:4])+". I will remind you on time.") if meds else "No verified medicine routine is saved yet. I will not invent one without a doctor prescription."
                 elif any(x in low for x in ["doctor","appointment"]):
                     doc=(ess.get("doctor") or {}).get("name","your doctor"); reply=f"I am here with you. Your saved doctor is {doc}. Tell me if you want an appointment reminder."
+                elif any(x in low for x in ["caregiver","carer"]):
+                    reply=f"Your saved caregiver is {(ess.get('caregiver') or {}).get('name','not recorded')}."
+                elif any(x in low for x in ["relative","family contact","emergency contact"]):
+                    rel=ess.get("relative") or {}; reply=f"Your saved family contact is {rel.get('name','not recorded')}."
                 else:
                     reply="I am NOVA, here with you. Tell me how you are feeling, or ask about your verified medicine, doctor or appointment."
-                return self.send_json(200,{"reply":reply,"source":"cloud","identity":"NOVA","tone":"warm professional woman companion"})
+                scopemod.record_exchange(con,scope,msg,reply,"cloud")
+                return self.send_json(200,{"reply":reply,"source":"cloud","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope),"recent_context":scopemod.recent_context(con,scope)})
             if path == "/api/sync/events":
                 if not self.require_permission(auth,"sync:write"): return
-                public_id=data.get("patient_id","")
-                err=binding_error(con,data)
-                if err:return self.send_json(409,{"error":err})
-                if public_id and not can_access(auth,public_id,con): return self.send_json(403,{"error":"forbidden"})
-                row=get_patient(con,public_id) if public_id else None; accepted=[]
+                selected=data.get("selected_patient_id") or data.get("patient_id")
+                scope=scopemod.resolve_scope(con,auth,DEVICE_ID,selected_patient_id=selected,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                if not scope:
+                    return self.send_json(403,{"error":"forbidden","message":scopemod.GENERIC_REFUSAL})
+                supplied_system=data.get("system_id") or data.get("wheelchair_id") or data.get("device_id")
+                if supplied_system and supplied_system!=scope["system_id"]:
+                    return self.send_json(409,{"error":"system_mismatch"})
+                assignment=get_assignment(con) or {}
+                if assignment.get("patient_public_id")==scope["patient_id"] and data.get("assignment_version") not in (None,"") and int(data["assignment_version"])!=int(assignment.get("version",1)):
+                    return self.send_json(409,{"error":"assignment_version_mismatch"})
+                if auth["role"]=="device":
+                    err=registrymod.validate_device_binding(con,auth,{**data,"patient_id":scope["patient_id"]},assignment)
+                    if err:return self.send_json(403,{"error":err})
+                row=get_patient(con,scope["patient_id"]); accepted=[]; rejected=[]
                 for ev in data.get("events",[])[:200]:
-                    eid=str(ev.get("id","")); typ=str(ev.get("type","event"))
-                    if not eid or typ not in {"event","chat","reminder","telemetry","prescription_pending"}: continue
-                    # Idempotent: duplicate IDs are accepted once, stored once.
-                    con.execute("INSERT OR IGNORE INTO sync_events VALUES (?,?,?,?,?,?)",(eid,row["id"] if row else None,typ,json.dumps(ev.get("payload",{})),str(ev.get("created_at","")),datetime.now(timezone.utc).isoformat()))
+                    if not isinstance(ev,dict):continue
+                    eid=str(ev.get("id","")); typ=str(ev.get("type","event")); payload=ev.get("payload",{})
+                    if not eid or typ not in {"event","chat","reminder","telemetry","prescription_pending"}:
+                        rejected.append(eid);continue
+                    if isinstance(payload,dict):
+                        payload_patient=payload.get("patient_id") or payload.get("patient_public_id")
+                        payload_system=payload.get("system_id") or payload.get("device_id")
+                        if (payload_patient and payload_patient!=scope["patient_id"]) or (payload_system and payload_system!=scope["system_id"]):
+                            rejected.append(eid);continue
+                    existing=con.execute("SELECT namespace_id FROM sync_events WHERE id=?",(eid,)).fetchone()
+                    if existing and existing[0] and existing[0]!=scope["namespace_id"]:
+                        rejected.append(eid);continue
+                    con.execute("""INSERT OR IGNORE INTO sync_events
+                        (id,patient_id,type,payload_json,created_at,received_at,namespace_id,system_id,patient_public_id,account_key,role)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                        (eid,row["id"] if row else None,typ,json.dumps(payload),str(ev.get("created_at","")),datetime.now(timezone.utc).isoformat(),
+                         scope["namespace_id"],scope["system_id"],scope["patient_id"],scope["account_key"],scope["role"]))
+                    # Offline chat enters only this namespace memory.
+                    if typ=="chat" and isinstance(payload,dict) and payload.get("message") and payload.get("reply"):
+                        already=con.execute("SELECT 1 FROM chatbot_messages WHERE namespace_id=? AND speaker='user' AND text=? AND created_at=?",(scope["namespace_id"],str(payload["message"])[:4000],str(ev.get("created_at","")))).fetchone()
+                        if not already:
+                            scopemod.record_exchange(con,scope,str(payload["message"]),str(payload["reply"]),str(payload.get("source","offline_sync")))
                     accepted.append(eid)
-                con.commit(); essential=None
-                if row:
-                    payload=patient_payload(row,auth["role"]); meds=[dict(m) for m in con.execute("SELECT * FROM medications WHERE patient_id=? ORDER BY schedule,medicine",(row["id"],))]
-                    rx=con.execute("SELECT * FROM prescriptions WHERE patient_id=? AND status LIKE 'verified%' ORDER BY id DESC LIMIT 1",(row["id"],)).fetchone()
-                    essential={"device_id":DEVICE_ID,"assignment_version":(get_assignment(con) or {}).get("version",1),"patient_id":public_id,"profile":payload,"verified_prescription":{**(dict(rx) if rx else {}),"status":"verified","version":rx["id"] if rx else 1},"medications":meds,"doctor":{"name":row["doctor_name"],"specialty":row["doctor_specialty"]},"caregiver":{"name":row["caregiver_name"]},"relative":{"name":row["relative_name"],"relationship":row["relative_relationship"]},"allergies":payload.get("allergies",[]),"reminders":meds,"recent_context":[],"emergency":{"note":payload.get("emergency_note","")},"voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},"version":rx["id"] if rx else 1}
-                return self.send_json(200,{"accepted":accepted,"essential":essential,"status":"Synced","conflict_rule":"verified_prescription_wins"})
+                con.commit()
+                return self.send_json(200,{"accepted":accepted,"rejected":rejected,"essential":essential_payload(con,auth,scope),"scope":scopemod.public_scope(scope),"status":"Synced","conflict_rule":"verified_prescription_wins"})
             if path == "/api/patients":
                 if not self.require_permission(auth,"patient:create"): return
                 next_id = con.execute("SELECT COALESCE(MAX(id),0)+1 FROM patients").fetchone()[0]
@@ -440,12 +653,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.require_permission(auth,"prescription:verify"): return
                 upload_id=int(path.split("/")[3]);up=con.execute("SELECT * FROM prescription_uploads WHERE id=?",(upload_id,)).fetchone()
                 if not up:return self.send_json(404,{"error":"upload_not_found"})
+                patient=con.execute("SELECT * FROM patients WHERE id=?",(up["patient_id"],)).fetchone()
+                if not patient or not can_access(auth,patient["public_id"],con):return self.send_json(404,{"error":"upload_not_found"})
                 if up["status"]!="pending_verification":return self.send_json(409,{"error":"already_decided"})
                 parsed=json.loads(up["parsed_json"])
                 if data.get("decision")=="reject":
                     con.execute("UPDATE prescription_uploads SET status='rejected',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit();return self.send_json(200,{"status":"rejected"})
                 if parsed.get("warnings") and not data.get("acknowledge_warnings"):return self.send_json(409,{"error":"warnings_need_acknowledgement","warnings":parsed["warnings"]})
-                patient=con.execute("SELECT * FROM patients WHERE id=?",(up["patient_id"],)).fetchone()
                 err=binding_error(con,{**data,"patient_id":patient["public_id"]})
                 if err:return self.send_json(409,{"error":err})
                 for m in parsed["medications"]:
@@ -455,9 +669,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200,{"status":"verified","medications_added":len(parsed["medications"])})
             if path == "/api/telemetry":
                 if not self.require_permission(auth,"telemetry:write"): return
-                if auth["role"]=="device" and auth.get("device_id") and data.get("device_id")!=auth["device_id"]: return self.send_json(403,{"error":"device_scope_forbidden"})
-                err=binding_error(con,data)
-                if err:return self.send_json(409,{"error":err})
+                err=binding_error(con,data) or registrymod.validate_device_binding(con,auth,data,get_assignment(con))
+                if err:return self.send_json(403 if auth["role"]=="device" else 409,{"error":err})
                 public_id = data.get("patient_id", "")
                 if not can_access(auth, public_id, con):
                     return self.send_json(403, {"error": "forbidden"})

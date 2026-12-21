@@ -3,18 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Autonomous Wheelchair Dashboard — Group 2027.1.20</title>
-<meta name="description" content="AIUB capstone Group 2027.1.20 autonomous wheelchair dashboard with NOVA companion AI chat. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261220i">
+<title>Smart Wheelchair for Safe Navigation and Remote Biomedical Monitoring — Group 2027.1.20</title>
+<meta name="description" content="AIUB capstone Group 2027.1.20 Smart Wheelchair for Safe Navigation and Remote Biomedical Monitoring, with NOVA companion. Simulated data demo.">
+<link rel="stylesheet" href="css/styles.css?v=20261220p">
 </head>
 <body>
+<a class="skip-link" href="#overview">Skip to dashboard</a>
 <header class="topbar">
   <div class="brand-lockup">
     <div class="brand-mark" aria-hidden="true"><span></span></div>
     <div class="brand-copy">
       <p class="eyebrow">AIUB Capstone · Group 2027.1.20</p>
-      <h1 data-i18n="title">Autonomous Wheelchair Dashboard</h1>
-      <p class="subtitle" data-i18n="subtitle">Safe Navigation and Remote Biomedical Monitoring</p>
+      <h1 data-i18n="title">Smart Wheelchair for Safe Navigation and Remote Biomedical Monitoring</h1>
+      <p class="subtitle" data-i18n="subtitle">NOVA companion · One wheelchair · One active patient · Live care dashboard</p>
     </div>
   </div>
   <div class="header-tools">
@@ -23,16 +24,23 @@
   </div>
 </header>
 
-<main class="layout">
+<nav class="section-nav" aria-label="Dashboard sections">
+  <a href="#overview">Overview</a><a href="#accessPanel">Access</a><a href="#carePanel">Care profile</a><a href="#prescriptionPanel">Prescription</a><a href="#simulationPanel">Simulation</a><a href="#statusPanel">Safety</a><a href="#simulatorPanel">Vitals</a><a href="#registryPanel">Registry</a><a href="#projectPanel">Project</a>
+</nav>
+<main class="layout" id="mainContent">
   <section class="column">
-    <div class="cards">
-      <article class="card"><h2 data-i18n="heart">Heart Rate</h2><p class="value"><span id="hrValue">75</span> <small>BPM</small></p><p class="range">Screening 60–100</p></article>
-      <article class="card"><h2>SpO2</h2><p class="value"><span id="spo2Value">97</span> <small>%</small></p><p class="range">Screening 90–100</p></article>
-      <article class="card"><h2 data-i18n="temp">Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
-      <article class="card"><h2 data-i18n="battery">Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
+    <section class="hero-strip" id="overview" aria-label="Dashboard overview">
+      <div><p class="hero-kicker">Live care overview</p><h2>One wheelchair. One patient. Every role in sync.</h2><p>Vitals, movement, medicine, prescription and NOVA update together in real time.</p></div>
+      <ul class="hero-chips" aria-label="System highlights"><li>WC-2027.1.20-001</li><li>Farida Begum · PT-2026-001</li><li>NOVA companion</li><li>Cloud + on-device</li></ul>
+    </section>
+    <div class="cards" aria-label="Live vital signs">
+      <article class="card vital-card vital-heart"><span class="vital-icon" aria-hidden="true">♥</span><h2 data-i18n="heart">Heart Rate</h2><p class="value"><span id="hrValue">75</span> <small>BPM</small></p><p class="range">Screening 60–100</p></article>
+      <article class="card vital-card vital-oxygen"><span class="vital-icon" aria-hidden="true">◉</span><h2>SpO2</h2><p class="value"><span id="spo2Value">97</span> <small>%</small></p><p class="range">Screening 90–100</p></article>
+      <article class="card vital-card vital-temp"><span class="vital-icon" aria-hidden="true">♨</span><h2 data-i18n="temp">Temperature</h2><p class="value"><span id="tempValue">36.5</span> <small>°C</small></p><p class="range">Screening 35.0–38.0</p></article>
+      <article class="card vital-card vital-battery"><span class="vital-icon" aria-hidden="true">▰</span><h2 data-i18n="battery">Battery</h2><p class="value"><span id="batteryValue">82</span> <small>%</small></p><p class="range">Simulated level</p></article>
     </div>
 
-    <article class="panel access-panel">
+    <article class="panel access-panel" id="accessPanel">
       <h2 data-i18n="access">Access and Live Link</h2>
       <p id="roleSummary" class="muted"></p>
       <div class="access-grid">
@@ -48,7 +56,33 @@
       </div>
       <details class="assignment-setup" open><summary>Secure account login</summary><p class="muted small">Sign in once. Session restores automatically and role view locks to your account. Demo accounts are simulated and enabled only by backend environment settings.</p><div class="bridge-row"><input id="authUsername" type="text" autocomplete="username" placeholder="Username" aria-label="Username"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="loginBtn" type="button">Sign in</button><button id="logoutBtn" type="button" style="display:none">Sign out</button></div><p id="authStatus" class="muted" aria-live="polite">Not signed in.</p></details><details id="assignmentSetup" class="assignment-setup"><summary>Wheelchair patient setup</summary><p class="muted small">This single wheelchair stays bound to one active patient. Doctor, patient, caregiver and relative all view the same patient. Only doctor or admin confirmation can change assignment.</p><div class="bridge-row"><select id="assignmentPatient" aria-label="Patient to assign"><option value="farida">Farida Begum</option><option value="monir">Monir Hossain</option><option value="rokeya">Rokeya Sultana</option></select><label><input id="assignmentConfirm" type="checkbox"> I confirm this assignment change</label><button id="applyAssignment" type="button">Assign to wheelchair</button></div><p id="assignmentStatus" class="muted" aria-live="polite"></p></details><p class="muted small" data-i18n="bridgeHelp">Auto-connect starts immediately for Proteus, Pi and hardware. Live Connection appears only after a verified snapshot or telemetry packet. Gaps are resent automatically. No bridge means Connection Lost.</p>
     </article>
-    <article class="panel care-panel">
+
+    <article class="panel registry-panel" id="registryPanel">
+      <h2>System Registry and Manual Enrollment</h2>
+      <p class="muted">One SYSTEM_ID is shared by Raspberry Pi, ESP32 and Arduino Mega. Each board keeps its own unique component ID. Admin manually enrolls the system, boards and care circle in the database.</p>
+      <p><strong>System:</strong> <code>WC-2027.1.20-001</code><br>
+      <strong>Pi:</strong> <code>PI-WC-2027.1.20-001</code> · <strong>ESP32:</strong> <code>ESP32-WC-2027.1.20-001</code> · <strong>Mega:</strong> <code>MEGA-WC-2027.1.20-001</code></p>
+      <p id="registryAccess" class="muted" aria-live="polite">Sign in as admin to enroll or change registry records.</p>
+      <details class="assignment-setup"><summary>1. Enroll wheelchair system</summary>
+        <div class="bridge-row"><input id="regSystemId" value="WC-2027.1.20-001" aria-label="System ID"><input id="regSystemName" value="Smart Wheelchair Group 2027.1.20" aria-label="System name"><select id="regSystemStatus" aria-label="System status"><option>active</option><option>maintenance</option><option>inactive</option><option>retired</option></select><input id="regSystemPatient" placeholder="Assigned patient ID optional" aria-label="Assigned patient ID"><input id="regSystemNotes" placeholder="Notes" aria-label="System notes"><button id="enrollSystem" type="button">Enroll system</button><button id="loadRegistry" type="button">Load registry</button></div>
+      </details>
+      <details class="assignment-setup"><summary>2. Enroll Pi, ESP32 or Mega component</summary>
+        <div class="bridge-row"><input id="regComponentSystem" value="WC-2027.1.20-001" aria-label="Component system ID"><select id="regComponentType" aria-label="Component type"><option value="raspberry_pi">Raspberry Pi</option><option value="esp32">ESP32</option><option value="arduino_mega">Arduino Mega</option></select><input id="regComponentId" value="PI-WC-2027.1.20-001" aria-label="Component ID"><input id="regComponentSerial" placeholder="Serial number" aria-label="Serial number"><input id="regComponentModel" placeholder="Model" aria-label="Model"><input id="regComponentFirmware" placeholder="Firmware version" aria-label="Firmware version"><select id="regComponentStatus" aria-label="Component status"><option>active</option><option>maintenance</option><option>inactive</option><option>fault</option><option>retired</option></select><input id="regComponentPatient" placeholder="Patient ID optional" aria-label="Component patient ID"></div>
+        <div class="bridge-row"><input id="regDeviceUsername" placeholder="Device account username optional" autocomplete="off" aria-label="Device account username"><input id="regDevicePassword" type="password" placeholder="Device account password optional" autocomplete="new-password" aria-label="Device account password"><button id="enrollComponent" type="button">Enroll component</button></div>
+      </details>
+      <details class="assignment-setup"><summary>3. Enroll patient and care circle</summary>
+        <p class="muted small">Patient, doctor, caregiver, relatives and all login accounts are created together. If any record fails, nothing is saved.</p>
+        <div class="bridge-row"><input id="careSystemId" value="WC-2027.1.20-001" aria-label="Care circle system ID"><label><input id="careAssign" type="checkbox" checked> Assign patient to this wheelchair</label></div>
+        <h3>Patient</h3><div class="bridge-row"><input id="carePatientName" placeholder="Patient name" aria-label="Patient name"><input id="carePatientId" placeholder="Patient ID optional" aria-label="Patient ID"><input id="carePatientAge" type="number" min="0" max="130" placeholder="Age" aria-label="Patient age"><select id="carePatientSex" aria-label="Patient sex"><option>Female</option><option>Male</option><option>Other</option></select><input id="carePatientBlood" placeholder="Blood group" aria-label="Blood group"><input id="carePatientDistrict" placeholder="District" aria-label="Patient district"><input id="carePatientConditions" placeholder="Conditions comma separated" aria-label="Conditions"><input id="carePatientAllergies" placeholder="Allergies comma separated" aria-label="Allergies"><input id="carePatientUsername" placeholder="Patient username" autocomplete="off" aria-label="Patient username"><input id="carePatientPassword" type="password" placeholder="Patient password" autocomplete="new-password" aria-label="Patient password"></div>
+        <h3>Doctor</h3><div class="bridge-row"><input id="careDoctorName" placeholder="Doctor name" aria-label="Doctor name"><input id="careDoctorSpecialty" placeholder="Specialty" aria-label="Doctor specialty"><input id="careDoctorHospital" placeholder="Hospital" aria-label="Doctor hospital"><input id="careDoctorDistrict" placeholder="District" aria-label="Doctor district"><input id="careDoctorUsername" placeholder="Doctor username" autocomplete="off" aria-label="Doctor username"><input id="careDoctorPassword" type="password" placeholder="Doctor password" autocomplete="new-password" aria-label="Doctor password"></div>
+        <h3>Caregiver</h3><div class="bridge-row"><input id="careCaregiverName" placeholder="Caregiver name" aria-label="Caregiver name"><input id="careCaregiverDistrict" placeholder="District" aria-label="Caregiver district"><input id="careCaregiverTraining" placeholder="Training level" aria-label="Caregiver training"><input id="careCaregiverUsername" placeholder="Caregiver username" autocomplete="off" aria-label="Caregiver username"><input id="careCaregiverPassword" type="password" placeholder="Caregiver password" autocomplete="new-password" aria-label="Caregiver password"></div>
+        <h3>Relative 1</h3><div class="bridge-row"><input id="careRelativeName" placeholder="Relative name" aria-label="Relative name"><input id="careRelativeRelationship" placeholder="Relationship" aria-label="Relative relationship"><input id="careRelativeUsername" placeholder="Relative username" autocomplete="off" aria-label="Relative username"><input id="careRelativePassword" type="password" placeholder="Relative password" autocomplete="new-password" aria-label="Relative password"></div>
+        <h3>Relative 2 optional</h3><div class="bridge-row"><input id="careRelative2Name" placeholder="Second relative name" aria-label="Second relative name"><input id="careRelative2Relationship" placeholder="Relationship" aria-label="Second relative relationship"><input id="careRelative2Username" placeholder="Second relative username" autocomplete="off" aria-label="Second relative username"><input id="careRelative2Password" type="password" placeholder="Second relative password" autocomplete="new-password" aria-label="Second relative password"><button id="enrollCareCircle" type="button">Enroll care circle</button></div>
+      </details>
+      <p id="registryStatus" class="muted" aria-live="polite"></p>
+      <div id="registryResult" class="muted"></div>
+    </article>
+    <article class="panel care-panel" id="carePanel">
       <h2 data-i18n="careProfile">Patient Care Profile</h2>
       <p class="muted small" data-i18n="simulated">Simulated care data — screening only, not diagnosis.</p>
       <div class="care-grid">
@@ -57,7 +91,7 @@
         <section><h3 data-i18n="medication">Medication Schedule</h3><div id="careMeds"></div></section>
       </div>
     </article>
-    <article class="panel prescription-panel"><h2>Doctor Prescription and Treatment Routine</h2><p class="muted">Upload a doctor prescription PDF. NOVA reads it, checks missing fields and conflicts, then waits for doctor or caregiver verification. No medicine is invented or changed without a verified prescription.</p><div class="bridge-row"><input id="backendUrl" type="url" value="http://nova-pi.local:8000" aria-label="Backend URL"><input id="backendToken" type="password" placeholder="Secure role token" aria-label="Secure role token"></div><div class="bridge-row"><input id="prescriptionFile" type="file" accept="application/pdf" aria-label="Prescription PDF"><button id="uploadPrescription" type="button">Read prescription PDF</button><button id="confirmPrescription" type="button" disabled>Verify and apply</button><button id="rejectPrescription" type="button" disabled>Reject</button></div><div id="prescriptionResult" class="muted" aria-live="polite">Simulated verified prescriptions are already loaded for dashboard patients.</div><p id="prescriptionLive" aria-live="polite"></p><h3>Raspberry Pi Easy Connect</h3><p class="muted">Run one command on Pi, then connect here. Default discovery name is nova-pi.local.</p><div class="bridge-row"><input id="piHost" type="text" value="nova-pi.local" aria-label="Raspberry Pi host"><button id="connectPi" type="button">Connect Raspberry Pi</button></div><p id="piStatus" class="muted">Pi service uses secure token, WebSocket or SSE and automatic reconnect.</p></article><article class="panel simulation-panel">
+    <article class="panel prescription-panel" id="prescriptionPanel"><h2>Doctor Prescription and Treatment Routine</h2><p class="muted">Upload a doctor prescription PDF. NOVA reads it, checks missing fields and conflicts, then waits for doctor or caregiver verification. No medicine is invented or changed without a verified prescription.</p><div class="bridge-row"><input id="backendUrl" type="url" value="http://nova-pi.local:8000" aria-label="Backend URL"><input id="backendToken" type="password" placeholder="Secure role token" aria-label="Secure role token"></div><div class="bridge-row"><input id="prescriptionFile" type="file" accept="application/pdf" aria-label="Prescription PDF"><button id="uploadPrescription" type="button">Read prescription PDF</button><button id="confirmPrescription" type="button" disabled>Verify and apply</button><button id="rejectPrescription" type="button" disabled>Reject</button></div><div id="prescriptionResult" class="muted" aria-live="polite">Simulated verified prescriptions are already loaded for dashboard patients.</div><p id="prescriptionLive" aria-live="polite"></p><h3>Raspberry Pi Easy Connect</h3><p class="muted">Run one command on Pi, then connect here. Default discovery name is nova-pi.local.</p><div class="bridge-row"><input id="piHost" type="text" value="nova-pi.local" aria-label="Raspberry Pi host"><button id="connectPi" type="button">Connect Raspberry Pi</button></div><p id="piStatus" class="muted">Pi service uses secure token, WebSocket or SSE and automatic reconnect.</p></article><article class="panel simulation-panel" id="simulationPanel">
       <h2 data-i18n="liveSim">Live Simulation + Dashboard</h2>
       <p class="muted" data-i18n="liveSimHelp">Change simulation data here. Dashboard cards, status, alerts and companion readings update together.</p>
       <canvas id="simCanvas" width="660" height="300" aria-label="Wheelchair corridor simulation"></canvas>
@@ -91,7 +125,7 @@
       </div>
     </article>
 
-    <article class="panel status-panel">
+    <article class="panel status-panel" id="statusPanel">
       <h2 data-i18n="systemStatus">System Status</h2>
       <p id="statusBadge" class="status normal">SYSTEM NORMAL</p>
       <p id="statusDetail" class="muted">Screening result normal. Screening only, not diagnosis.</p>
@@ -180,6 +214,6 @@
 <script src="js/simulation.js?v=20261220i"></script>
 <script src="js/live-link.js?v=20261220l"></script>
 <script src="js/single-wheelchair.js?v=20261220m"></script><script src="js/access.js?v=20261220m"></script>
-<script src="js/state-sync.js?v=20261220i"></script><script src="js/prescription.js?v=20261220j"></script><script src="js/auth.js?v=20261220n"></script>
+<script src="js/state-sync.js?v=20261220i"></script><script src="js/prescription.js?v=20261220j"></script><script src="js/auth.js?v=20261220n"></script><script src="js/registry.js?v=20261220o"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 (function(root,factory){var api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;root.NovaHybrid=api;if(typeof window!=='undefined'&&window.document)api.initBrowser();})(typeof self!=='undefined'?self:this,function(){
 'use strict';
-var FIELDS=['device_id','assignment_version','patient_id','profile','verified_prescription','medications','doctor','caregiver','relative','allergies','reminders','recent_context','emergency','voice','version','updated_at'];
+var FIELDS=['namespace_id','scope','system_id','device_id','assignment_version','patient_id','profile','verified_prescription','medications','doctor','caregiver','relative','allergies','reminders','recent_context','emergency','voice','version','updated_at'];
 function essentialOnly(d){d=d||{};var o={};FIELDS.forEach(function(k){if(k in d)o[k]=d[k]});o.recent_context=(o.recent_context||[]).slice(-20);o.voice=o.voice||{profile_id:'nova_woman_v1',whisper:'local',piper:'local'};return o}
 function mergeEssential(oldData,newData){var o=essentialOnly(oldData),n=essentialOnly(newData),orx=o.verified_prescription||{},nrx=n.verified_prescription||{};
  if(orx.status==='verified'&&(nrx.status!=='verified'||(+nrx.version||0)<(+orx.version||0))){n.verified_prescription=orx;n.medications=o.medications}
@@ -12,48 +12,53 @@ function create(opts){opts=opts||{};var storage=opts.storage||(typeof localStora
  var timeout=opts.timeout||1200, status='Synced', mode='On-device AI', listeners=[];
  function read(k,f){try{var v=storage&&storage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
  function write(k,v){try{if(storage)storage.setItem(k,JSON.stringify(v))}catch(e){}}
- function cacheKey(pid,deviceId){return 'novaEssential.'+(deviceId||'WC-2027.1.20-001')+'.'+pid} function queue(){return read('novaOfflineQueue.v1',[])} function saveQueue(q){write('novaOfflineQueue.v1',q)}
- function setStatus(s,m){status=s;if(m)mode=m;listeners.forEach(function(f){f({status:status,mode:mode,pending:queue().length})});if(opts.onStatus)opts.onStatus(status,mode,queue().length)}
- function saveEssential(pid,data){data=data||{};if(data.patient_id&&data.patient_id!==pid)throw new Error('patient_mismatch');var deviceId=data.device_id||'WC-2027.1.20-001';var old=read(cacheKey(pid,deviceId),{});if(old.device_id&&old.device_id!==deviceId)old={};var merged=mergeEssential(old,data);merged.patient_id=pid;merged.device_id=deviceId;merged.updated_at=Date.now();write(cacheKey(pid,deviceId),merged);return merged}
- function loadEssential(pid,deviceId){var d=read(cacheKey(pid,deviceId),{});return (!d.patient_id||d.patient_id===pid)&&(!d.device_id||d.device_id===(deviceId||'WC-2027.1.20-001'))?d:{}}
- function enqueue(type,payload,id){var q=queue(),eid=id||uid();if(!q.some(function(e){return e.id===eid}))q.push({id:eid,type:type,payload:payload,created_at:Date.now(),attempts:0});saveQueue(q);return eid}
+ function identity(ctx){ctx=ctx||{};var a=opts.scopeIdentity?opts.scopeIdentity():{};return{account_id:ctx.account_id||a.account_id||a.id||'preview',role:ctx.role||a.role||'preview',system_id:ctx.system_id||ctx.device_id||a.system_id||a.device_id||'WC-2027.1.20-001',patient_id:ctx.patient_id||a.patient_id||''}}
+ function namespace(ctx){var i=identity(ctx);return [i.system_id,i.patient_id,i.account_id,i.role].map(function(x){return encodeURIComponent(String(x))}).join('.')}
+ function cacheKey(pid,deviceId,ctx){return 'novaEssential.v2.'+namespace(Object.assign({},ctx||{},{patient_id:pid,system_id:deviceId||(ctx&&ctx.system_id)}))}
+ function queueKey(ctx){return 'novaOfflineQueue.v2.'+namespace(ctx||currentScope||{})}
+ var currentScope=null;
+ function queue(ctx){return read(queueKey(ctx),[])} function saveQueue(q,ctx){write(queueKey(ctx),q)}
+ function setStatus(s,m){status=s;if(m)mode=m;listeners.forEach(function(f){f({status:status,mode:mode,pending:queue(currentScope).length})});if(opts.onStatus)opts.onStatus(status,mode,queue(currentScope).length)}
+ function saveEssential(pid,data,ctx){data=data||{};ctx=Object.assign({},ctx||{},{patient_id:pid,system_id:(ctx&&ctx.system_id)||data.system_id||data.device_id});currentScope=ctx;if(data.patient_id&&data.patient_id!==pid)throw new Error('patient_mismatch');var deviceId=data.system_id||data.device_id||ctx.system_id||'WC-2027.1.20-001';if(ctx.system_id&&deviceId!==ctx.system_id)throw new Error('system_mismatch');var old=read(cacheKey(pid,deviceId,ctx),{});if(old.patient_id&&old.patient_id!==pid)old={};var merged=mergeEssential(old,data);merged.patient_id=pid;merged.system_id=deviceId;merged.device_id=deviceId;merged.scope={system_id:deviceId,patient_id:pid,account_id:identity(ctx).account_id,role:identity(ctx).role,namespace_id:data.namespace_id||merged.namespace_id};merged.updated_at=Date.now();write(cacheKey(pid,deviceId,ctx),merged);return merged}
+ function loadEssential(pid,deviceId,ctx){ctx=Object.assign({},ctx||{},{patient_id:pid,system_id:deviceId||(ctx&&ctx.system_id)});var d=read(cacheKey(pid,deviceId,ctx),{});return d.patient_id===pid&&(!d.system_id||d.system_id===(deviceId||ctx.system_id||identity(ctx).system_id))?d:{}}
+ function enqueue(type,payload,id,ctx){payload=payload||{};ctx=Object.assign({},ctx||currentScope||{},{patient_id:payload.patient_id||(ctx&&ctx.patient_id)||(currentScope&&currentScope.patient_id),system_id:payload.system_id||payload.device_id||(ctx&&ctx.system_id)||(currentScope&&currentScope.system_id)});currentScope=ctx;var q=queue(ctx),eid=id||uid();if(!q.some(function(e){return e.id===eid}))q.push({id:eid,type:type,payload:Object.assign({},payload,{system_id:ctx.system_id,patient_id:ctx.patient_id}),created_at:Date.now(),attempts:0});saveQueue(q,ctx);return eid}
  function backend(){return (opts.backendUrl?opts.backendUrl():'').replace(/\/$/,'')} function token(){return opts.token?opts.token():''}
  function timedFetch(url,init){if(typeof AbortController==='undefined')return fetchFn(url,init);var c=new AbortController();init.signal=c.signal;var t=setTimeout(function(){c.abort()},timeout);return fetchFn(url,init).finally(function(){clearTimeout(t)})}
- async function syncNow(pid,binding){binding=binding||{};if(!backend()||!fetchFn||!isOnline()){setStatus('On-device AI','On-device AI');return{status:status,pending:queue().length}}
-  setStatus('Syncing',mode);var events=queue();
-  try{var r=await timedFetch(backend()+'/api/sync/events',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({device_id:binding.device_id||'WC-2027.1.20-001',assignment_version:binding.assignment_version,patient_id:pid,events:events})});
+ async function syncNow(pid,binding){binding=Object.assign({},binding||{},{patient_id:pid,system_id:(binding&&binding.system_id)||(binding&&binding.device_id)});currentScope=binding;if(!backend()||!fetchFn||!isOnline()){setStatus('On-device AI','On-device AI');return{status:status,pending:queue(binding).length}}
+  setStatus('Syncing',mode);var events=queue(binding);
+  try{var r=await timedFetch(backend()+'/api/sync/events',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({system_id:binding.system_id,device_id:binding.system_id,assignment_version:binding.assignment_version,selected_patient_id:identity(binding).role==='doctor'?pid:undefined,patient_id:pid,events:events})});
    if(!r.ok)throw new Error('sync '+r.status);var d=await r.json(),accepted=d.accepted||[];
-   saveQueue(queue().filter(function(e){return accepted.indexOf(e.id)<0}));
-   if(d.essential){if(d.essential.patient_id&&d.essential.patient_id!==pid)throw new Error('patient_mismatch');saveEssential(pid,d.essential)}
-   setStatus(queue().length?'Syncing':'Synced','Cloud AI');return{status:status,accepted:accepted,pending:queue().length}}
-  catch(e){var q=queue();q.forEach(function(x){x.attempts=(x.attempts||0)+1});saveQueue(q);setStatus('On-device AI','On-device AI');return{status:status,pending:q.length,error:String(e&&e.message||e)}}}
- async function reply(message,ctx,localReply){ctx=ctx||{};var pid=ctx.patient_id||'PT-2026-001',deviceId=ctx.device_id||'WC-2027.1.20-001',essential=loadEssential(pid,deviceId);
-  if(ctx.essential)essential=saveEssential(pid,ctx.essential);
+   saveQueue(queue(binding).filter(function(e){return accepted.indexOf(e.id)<0}),binding);
+   if(d.essential){if(d.essential.patient_id&&d.essential.patient_id!==pid)throw new Error('patient_mismatch');saveEssential(pid,d.essential,binding)}
+   setStatus(queue(binding).length?'Syncing':'Synced','Cloud AI');return{status:status,accepted:accepted,pending:queue(binding).length}}
+  catch(e){var q=queue(binding);q.forEach(function(x){x.attempts=(x.attempts||0)+1});saveQueue(q,binding);setStatus('On-device AI','On-device AI');return{status:status,pending:q.length,error:String(e&&e.message||e)}}}
+ async function reply(message,ctx,localReply){ctx=ctx||{};var pid=ctx.patient_id||'PT-2026-001',deviceId=ctx.system_id||ctx.device_id||'WC-2027.1.20-001';ctx=Object.assign({},ctx,{patient_id:pid,system_id:deviceId});currentScope=ctx;var essential=loadEssential(pid,deviceId,ctx);
+  if(ctx.essential)essential=saveEssential(pid,ctx.essential,ctx);
   var guarded=/chest pain|ambulance|emergency|increase dose|double dose|diagnose|turn left|turn right|speed up/i.test(message);
   var text=null,source='on_device';
-  if(!guarded&&backend()&&fetchFn&&isOnline()){try{var r=await timedFetch(backend()+'/api/ai/reply',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({message:message,context:{device_id:deviceId,patient_id:pid,assignment_version:ctx.assignment_version,essential:essential,recent_context:essential.recent_context||[],identity:'NOVA',tone:'warm professional woman companion'}})});
+  if(!guarded&&backend()&&fetchFn&&isOnline()){try{var r=await timedFetch(backend()+'/api/ai/reply',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({message:message,selected_patient_id:identity(ctx).role==='doctor'?pid:undefined,context:{selected_patient_id:identity(ctx).role==='doctor'?pid:undefined,identity:'NOVA',tone:'warm professional woman companion'}})});
    if(!r.ok)throw new Error('cloud '+r.status);var d=await r.json();text=d.reply;source='cloud'}catch(e){text=null}}
   if(!text){text=localReply(message,essential);source=guarded?'local_safety':'on_device'}
   mode=source==='cloud'?'Cloud AI':'On-device AI';
-  essential.device_id=deviceId;essential.assignment_version=ctx.assignment_version;essential.recent_context=((essential.recent_context||[]).concat([{role:'user',text:message,ts:Date.now()},{role:'nova',text:text,ts:Date.now()}])).slice(-20);saveEssential(pid,essential);
-  var eid=enqueue('chat',{device_id:deviceId,assignment_version:ctx.assignment_version,patient_id:pid,message:message,reply:text,source:source});
-  if(isOnline())syncNow(pid,{device_id:deviceId,assignment_version:ctx.assignment_version});else setStatus('On-device AI','On-device AI');
+  essential.system_id=deviceId;essential.device_id=deviceId;essential.assignment_version=ctx.assignment_version;essential.recent_context=((essential.recent_context||[]).concat([{role:'user',text:message,ts:Date.now()},{role:'nova',text:text,ts:Date.now()}])).slice(-20);saveEssential(pid,essential,ctx);
+  var eid=enqueue('chat',{system_id:deviceId,device_id:deviceId,assignment_version:ctx.assignment_version,patient_id:pid,message:message,reply:text,source:source},null,ctx);
+  if(isOnline())syncNow(pid,Object.assign({},ctx,{system_id:deviceId,device_id:deviceId,assignment_version:ctx.assignment_version}));else setStatus('On-device AI','On-device AI');
   return{text:text,source:source,mode:mode,status:status,event_id:eid}}
  return{essentialOnly:essentialOnly,mergeEssential:mergeEssential,saveEssential:saveEssential,loadEssential:loadEssential,enqueue:enqueue,queue:queue,syncNow:syncNow,reply:reply,
-  onStatus:function(f){listeners.push(f)},getStatus:function(){return{status:status,mode:mode,pending:queue().length}},setStatus:setStatus}}
+  onStatus:function(f){listeners.push(f)},getStatus:function(){return{status:status,mode:mode,pending:queue(currentScope).length}},namespace:namespace,setStatus:setStatus}}
 function initBrowser(){var el=function(id){return document.getElementById(id)};
  function paint(s,m,p){var n=el('hybridStatus');if(n)n.textContent=(s==='Synced'?'Synced':s==='Syncing'?'Syncing':m)+(p?' · '+p+' queued':'');var b=el('hybridMode');if(b)b.textContent=m}
- var h=create({backendUrl:function(){return el('backendUrl')?el('backendUrl').value:''},token:function(){return el('backendToken')?el('backendToken').value.trim():''},onStatus:paint});
+ var h=create({backendUrl:function(){return el('backendUrl')?el('backendUrl').value:''},token:function(){return window.novaAuth?window.novaAuth.token():(el('backendToken')?el('backendToken').value.trim():'')},scopeIdentity:function(){var a=window.novaAuth&&window.novaAuth.account();return a?{account_id:a.id,role:a.role,system_id:a.system_id||a.device_id,patient_id:a.patient_id}:{account_id:'preview',role:(window.dashboardContext||{}).role||'preview'}},onStatus:paint});
  window.hybridNova=h;
- function pid(){var c=window.dashboardContext;return c?c.patientId:'PT-2026-001'}function binding(){var c=window.dashboardContext||{};return{device_id:c.deviceId,assignment_version:c.assignmentVersion}}
+ function pid(){var c=window.dashboardContext;return c?c.patientId:'PT-2026-001'}function binding(){var c=window.dashboardContext||{},a=window.novaAuth&&window.novaAuth.account();return{system_id:c.deviceId,device_id:c.deviceId,assignment_version:c.assignmentVersion,account_id:a?a.id:'preview',role:a?a.role:c.role,patient_id:pid()}}
  function cacheProfile(){var p=window.dashboardContext&&window.dashboardContext.profile;if(!p)return;
-  var c=window.dashboardContext;h.saveEssential(p.id,{device_id:c.deviceId,assignment_version:c.assignmentVersion,patient_id:p.id,profile:p,verified_prescription:Object.assign({status:'verified',version:1},p.prescription),medications:p.medications,doctor:p.doctor,caregiver:p.caregiver,relative:p.emergencyContact,allergies:p.allergies,reminders:p.medications,emergency:p.emergencyContact,voice:{profile_id:'nova_woman_v1',whisper:'local',piper:'local'}})}
+  var c=window.dashboardContext;h.saveEssential(p.id,{system_id:c.deviceId,device_id:c.deviceId,assignment_version:c.assignmentVersion,patient_id:p.id,profile:p,verified_prescription:Object.assign({status:'verified',version:1},p.prescription),medications:p.medications,doctor:p.doctor,caregiver:p.caregiver,relative:p.emergencyContact,allergies:p.allergies,reminders:p.medications,emergency:p.emergencyContact,voice:{profile_id:'nova_woman_v1',whisper:'local',piper:'local'}},binding())}
  document.addEventListener('dashboard-context',cacheProfile);
- document.addEventListener('prescription-verified',function(e){h.enqueue('prescription_pending',Object.assign(binding(),{patient_id:pid(),upload_id:e.detail&&e.detail.upload_id,status:'verified'}));h.syncNow(pid(),binding())});
- document.addEventListener('simulation-state',function(e){h.enqueue('telemetry',Object.assign(binding(),{patient_id:pid(),decision:e.detail.decision,detail:e.detail.detail}));if(navigator.onLine)h.syncNow(pid(),binding())});
+ document.addEventListener('prescription-verified',function(e){h.enqueue('prescription_pending',Object.assign(binding(),{patient_id:pid(),upload_id:e.detail&&e.detail.upload_id,status:'verified'}),null,binding());h.syncNow(pid(),binding())});
+ document.addEventListener('simulation-state',function(e){h.enqueue('telemetry',Object.assign(binding(),{patient_id:pid(),decision:e.detail.decision,detail:e.detail.detail}),null,binding());if(navigator.onLine)h.syncNow(pid(),binding())});
  window.addEventListener('online',function(){h.syncNow(pid(),binding())});
  window.addEventListener('offline',function(){h.setStatus('On-device AI','On-device AI')});
- document.addEventListener('DOMContentLoaded',function(){cacheProfile();paint(navigator.onLine?'Synced':'On-device AI',navigator.onLine?'Cloud AI':'On-device AI',h.queue().length);if(navigator.onLine)h.syncNow(pid(),binding())});
+ document.addEventListener('DOMContentLoaded',function(){cacheProfile();paint(navigator.onLine?'Synced':'On-device AI',navigator.onLine?'Cloud AI':'On-device AI',h.queue(binding()).length);if(navigator.onLine)h.syncNow(pid(),binding())});
  // SSE/WebSocket reconnect also triggers instant sync when bridge opens.
  document.addEventListener('click',function(e){if(e.target&&e.target.id==='connectBridge')setTimeout(function(){h.syncNow(pid(),binding())},300)});
 }
