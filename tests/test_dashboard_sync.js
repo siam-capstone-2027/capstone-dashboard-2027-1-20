@@ -15,11 +15,12 @@ setTimeout(()=>{
  check('vitals presets dispatch input for simulation sync',/preset\(hr,spo2,temp\)[\s\S]*dispatchEvent\(new Event\('input'/.test(app));
  check('patient switch dispatches slider input',/setPatient[\s\S]*dispatchEvent\(new Event\('input'/.test(access));
  check('bridge messages dispatch slider input atomically',/applyBridgeState[\s\S]*dispatchEvent\(new Event\('input'/.test(access));
- check('bridge auto-connects on source select and load',/autoConnectBridge\(\);/.test(access)&&/setTimeout\(autoConnectBridge,0\)/.test(access));
+ check('bridge auto-connects from config and discovery',/setTimeout\(autoConnectBridge,0\)/.test(access)&&/applyConnectionConfig/.test(access)&&/nova-config/.test(access));
  check('source switch resets stale motion',/sourceSelect[\s\S]*Unknown — link offline/.test(access));
  check('simulation exposes refresh and motion',/refreshSimulation=publish/.test(sim)&&/motion:motion/.test(sim));
  check('access exposes refresh',/refreshDashboardAccess=render/.test(access));
  check('app exposes refresh',/refreshDashboardVitals/.test(app));
  check('state sync loaded after access',html.indexOf('js/access.js')<html.indexOf('js/state-sync.js'));
+ check('config loaded before access and views',html.indexOf('js/config.js')<html.indexOf('js/access.js')&&html.indexOf('js/access.js')<html.indexOf('js/views.js'));
  console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
 },10);

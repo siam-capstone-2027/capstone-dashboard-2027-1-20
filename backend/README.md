@@ -56,6 +56,8 @@ Never commit real tokens.
 
 ```text
 GET    /health
+GET    /api/connection/config
+GET    /api/connection/status       authenticated
 GET    /api/summary
 GET    /api/patients?limit=25&offset=0&q=PAT-000001
 GET    /api/patients/PAT-000001
@@ -87,9 +89,12 @@ curl -X POST -H "Authorization: Bearer dev-caregiver-token" \
   http://127.0.0.1:8000/api/telemetry
 ```
 
-Proteus or hardware bridges should POST the same JSON shape, or connect a
-bridge service that forwards readings to this endpoint. The dashboard shows
-Live Connection only after fresh telemetry arrives.
+Connection settings come from backend environment variables
+`DASHBOARD_SOURCE_MODE`, `PUBLIC_BACKEND_URL`, `LIVE_LINK_URL` and `PI_HOST`.
+Dashboard discovery reads `/api/connection/config`. The same values belong in
+dashboard `config.json` and `../config/examples/`. Backend reachability alone
+never creates Live Connection. The dashboard shows Live Connection only after
+a verified Live Link packet. See `../CONNECTION_SETUP.md`.
 
 ## Free-provider deployment
 

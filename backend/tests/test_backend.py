@@ -55,6 +55,30 @@ class BackendTests(unittest.TestCase):
         self.assertGreaterEqual(data["counts"]["patients"], 1000)
         self.assertTrue(data["simulated"])
 
+    def test_connection_config_and_status(self):
+        os.environ["DASHBOARD_SOURCE_MODE"] = "hardware"
+        os.environ["PUBLIC_BACKEND_URL"] = "http://nova-pi.local:8000"
+        os.environ["LIVE_LINK_URL"] = "ws://nova-pi.local:8765"
+        try:
+            status, data = self.call("GET", "/api/connection/config")
+            self.assertEqual(status, 200)
+            self.assertEqual(data["config"]["systemId"], app.SYSTEM_ID)
+            self.assertEqual(data["config"]["sourceMode"], "hardware")
+            self.assertEqual(data["config"]["backendUrl"], "http://nova-pi.local:8000")
+            self.assertEqual(data["config"]["liveLinkUrl"], "ws://nova-pi.local:8765")
+            self.assertEqual(data["config"]["componentIds"]["esp32"], "ESP32-WC-2027.1.20-001")
+            self.assertTrue(data["status"]["backendReachable"])
+            self.assertIn("telemetryFresh", data["status"])
+            self.assertNotIn("token", str(data).lower())
+            self.assertEqual(self.call("GET", "/api/connection/status")[0], 401)
+            status, data = self.call("GET", "/api/connection/status", "dev-doctor-token")
+            self.assertEqual(status, 200)
+            self.assertEqual(data["role"], "doctor")
+        finally:
+            os.environ.pop("DASHBOARD_SOURCE_MODE", None)
+            os.environ.pop("PUBLIC_BACKEND_URL", None)
+            os.environ.pop("LIVE_LINK_URL", None)
+
     def test_patient_lookup_roles_and_privacy(self):
         status, patient = self.call("GET", "/api/patients/PAT-000001", "dev-doctor-token")
         self.assertEqual(status, 200)

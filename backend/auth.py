@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 ROLES={"admin","doctor","patient","caregiver","relative","device"}
 PERMISSIONS={
  "admin":{"*"},
- "doctor":{"registry:read","wheelchair:read","assignment:change","patient:read","patient:create","patient:update","medication:create","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
- "caregiver":{"registry:read","wheelchair:read","patient:read","patient:update_care","prescription:upload","prescription:verify","telemetry:read","telemetry:write","ai:use","sync:write","summary:read","doctor:read"},
- "patient":{"registry:read","wheelchair:read","patient:read_self","prescription:upload","telemetry:read","ai:use","sync:write"},
- "relative":{"registry:read","wheelchair:read","patient:read_limited","telemetry:read","ai:use","sync:write"},
- "device":{"registry:read","wheelchair:read","patient:read_device","telemetry:write","telemetry:read","ai:use","sync:write","essential:read"},
+ "doctor":{"registry:read","wheelchair:read","assignment:change","patient:read","patient:create","patient:update","medication:create","prescription:upload","prescription:verify","telemetry:read","telemetry:write","gps:read","gps:write","ai:use","sync:write","summary:read","doctor:read"},
+ "caregiver":{"registry:read","wheelchair:read","patient:read","patient:update_care","prescription:upload","prescription:verify","telemetry:read","telemetry:write","gps:read","gps:write","ai:use","sync:write","summary:read","doctor:read"},
+ "patient":{"registry:read","wheelchair:read","patient:read_self","prescription:upload","telemetry:read","gps:read","ai:use","sync:write"},
+ "relative":{"registry:read","wheelchair:read","patient:read_limited","telemetry:read","gps:read","ai:use","sync:write"},
+ "device":{"registry:read","wheelchair:read","patient:read_device","telemetry:write","telemetry:read","gps:write","gps:read","ai:use","sync:write","essential:read"},
 }
 ACCESS_TTL=int(os.environ.get("ACCESS_TOKEN_TTL_SECONDS","900"))
 REFRESH_TTL=int(os.environ.get("REFRESH_TOKEN_TTL_SECONDS","2592000"))
@@ -63,14 +63,18 @@ def bootstrap(con):
   try:accounts=json.loads(raw)
   except Exception:accounts=[]
  elif os.environ.get("DEMO_AUTH")=="1" and os.environ.get("DEMO_PASSWORD"):
-  pw=os.environ["DEMO_PASSWORD"];patient=os.environ.get("DEMO_PATIENT_ID","PAT-000001");device=os.environ.get("WHEELCHAIR_DEVICE_ID","WC-2027.1.20-001")
+  # Dedicated password per user: DEMO_PASSWORD_<ROLE> wins. The shared
+  # DEMO_PASSWORD fallback intentionally makes device-ID-only login
+  # ambiguous, so the API then asks for a username instead of guessing.
+  patient=os.environ.get("DEMO_PATIENT_ID","PAT-000001");device=os.environ.get("SYSTEM_ID") or os.environ.get("WHEELCHAIR_DEVICE_ID","WC-2027.1.20-001")
+  def demo_pw(role): return os.environ.get("DEMO_PASSWORD_"+role.upper()) or os.environ["DEMO_PASSWORD"]
   accounts=[
-   {"username":"admin.demo","password":pw,"role":"admin","subject":"ADMIN-001"},
-   {"username":"doctor.demo","password":pw,"role":"doctor","subject":"DOC-00001","patient_public_id":patient},
-   {"username":"patient.demo","password":pw,"role":"patient","subject":patient,"patient_public_id":patient},
-   {"username":"caregiver.demo","password":pw,"role":"caregiver","subject":"CG-000001","patient_public_id":patient},
-   {"username":"relative.demo","password":pw,"role":"relative","subject":patient,"patient_public_id":patient},
-   {"username":"wheelchair.device","password":pw,"role":"device","subject":"PI-"+device,"patient_public_id":patient,"device_id":device,"system_id":device,"component_id":"PI-"+device},
+   {"username":"admin.demo","password":demo_pw("admin"),"role":"admin","subject":"ADMIN-001","system_id":device},
+   {"username":"doctor.demo","password":demo_pw("doctor"),"role":"doctor","subject":"DOC-00001","patient_public_id":patient,"system_id":device},
+   {"username":"patient.demo","password":demo_pw("patient"),"role":"patient","subject":patient,"patient_public_id":patient,"system_id":device},
+   {"username":"caregiver.demo","password":demo_pw("caregiver"),"role":"caregiver","subject":"CG-000001","patient_public_id":patient,"system_id":device},
+   {"username":"relative.demo","password":demo_pw("relative"),"role":"relative","subject":patient,"patient_public_id":patient,"system_id":device},
+   {"username":"wheelchair.device","password":demo_pw("device"),"role":"device","subject":"PI-"+device,"patient_public_id":patient,"device_id":device,"system_id":device,"component_id":"PI-"+device},
   ]
  for a in accounts:
   if a.get("username") and a.get("password") and a.get("role") in ROLES:
@@ -101,6 +105,44 @@ def login(con,username,password,ip="",ua=""):
  if not verify_password(password or "",row["password_hash"]):return fail("invalid_credentials")
  con.execute("INSERT INTO login_attempts(created_at,username,ip,success) VALUES (?,?,?,1)",(t,username,ip));con.execute("UPDATE accounts SET failed_logins=0,locked_until=0,updated_at=? WHERE id=?",(now(),row["id"]));con.commit()
  audit(con,username,row["role"],"auth.login","session","success",ip);return issue_session(con,row,ip,ua),None
+
+def login_by_device(con,system_id,password,username=None,ip="",ua=""):
+ """Project/Device ID + dedicated per-user password login.
+
+ The system ID comes from code/config and scopes the account search.
+ The password alone identifies the user only when exactly one active
+ account in that system matches it. If several accounts share that
+ password, no session is issued and the caller must supply a username.
+ Failed guesses never increment other users' lockout counters; the IP
+ rate limit still applies.
+ """
+ system_id=(system_id or "").strip();t=epoch()
+ recent=con.execute("SELECT COUNT(*) FROM login_attempts WHERE ip=? AND created_at>? AND success=0",(ip,t-900)).fetchone()[0]
+ if recent>=20:return None,"rate_limited"
+ if username:
+  result,error=login(con,username,password,ip,ua)
+  if error:return None,error
+  account=result["account"]
+  if account.get("role")=="device" or (account.get("system_id") or account.get("device_id"))!=system_id:
+   # Correct password, wrong wheelchair: revoke the just-issued session.
+   con.execute("UPDATE sessions SET revoked=1 WHERE access_hash=?",(token_hash(result["access_token"]),));con.commit()
+   audit(con,username,account.get("role"),"auth.device_login","session","system_mismatch",ip)
+   return None,"invalid_credentials"
+  return result,None
+ rows=con.execute("""SELECT * FROM accounts WHERE active=1 AND role!='device'
+   AND COALESCE(system_id,device_id)=? ORDER BY id LIMIT 50""",(system_id,)).fetchall()
+ matches=[row for row in rows if verify_password(password or "",row["password_hash"])]
+ def fail(reason):
+  con.execute("INSERT INTO login_attempts(created_at,username,ip,success) VALUES (?,?,?,0)",(t,"device:"+system_id,ip));con.commit()
+  audit(con,"device:"+system_id,"","auth.device_login","session",reason,ip);return None,reason
+ if not matches:return fail("invalid_credentials")
+ if len(matches)>1:return fail("ambiguous_password")
+ row=matches[0]
+ if row["locked_until"]>t:return fail("account_locked")
+ con.execute("INSERT INTO login_attempts(created_at,username,ip,success) VALUES (?,?,?,1)",(t,row["username"],ip))
+ con.execute("UPDATE accounts SET failed_logins=0,locked_until=0,updated_at=? WHERE id=?",(now(),row["id"]));con.commit()
+ audit(con,row["username"],row["role"],"auth.device_login","session","success",ip)
+ return issue_session(con,row,ip,ua),None
 
 def authenticate(con,token):
  if not token:return None

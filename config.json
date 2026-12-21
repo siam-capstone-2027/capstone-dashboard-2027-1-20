@@ -1,0 +1,37 @@
+{
+  "autoDiscover": true,
+  "backendUrl": "http://nova-pi.local:8000",
+  "componentIds": {
+    "arduinoMega": "MEGA-WC-2027.1.20-001",
+    "esp32": "ESP32-WC-2027.1.20-001",
+    "raspberryPi": "PI-WC-2027.1.20-001"
+  },
+  "discoveryTimeoutMs": 1200,
+  "liveLinkUrl": "ws://nova-pi.local:8765",
+  "piHost": "nova-pi.local",
+  "sourceMode": "simulation",
+  "systemId": "WC-2027.1.20-001",
+  "loginMode": "device-id",
+  "googleMapsApiKey": "",
+  "maps": {
+    "provider": "google",
+    "defaultZoom": 17,
+    "embedMinIntervalMs": 4000,
+    "embedMinMoveM": 15
+  },
+  "gps": {
+    "enabled": true,
+    "staleAfterSeconds": 30,
+    "simulatedRoute": true
+  },
+  "demoLogin": {
+    "enabled": true,
+    "passwordHashes": {
+      "admin": "ba5ee5180ec113633651df541a56cf5f67ced4fcf87ddbd9a8d72cc085e0b249",
+      "doctor": "22e2f531de0227d2a51fc8db4be5ea756e34fe5d72270ee2e7f0c9ee1e5b0dd0",
+      "patient": "9f3b478dbe1d9fbf2a605b62772c8a1477931293f73c851de05720031877e303",
+      "caregiver": "eb6d2489d05684f7399da4fe54d778fba028c18ade9808d51f64f472206ad7c5",
+      "relative": "f78def54d1ae2400bf993e84aa02e7bdd383e54a4cd58a49097fac55f0d836b6"
+    }
+  }
+}

@@ -3,15 +3,21 @@
 Static GitHub Pages dashboard for the AIUB capstone project
 **Smart Wheelchair for Safe Navigation and Remote Biomedical Monitoring**, with NOVA companion.
 
-Faculty can open the page in any browser, change the vitals simulator values,
-and chat with the companion AI in English, Bangla or Roman Bangla.
-No backend and no API key. Everything runs in the browser.
+Faculty can open the page in any browser, use Overview, Patient Care,
+Simulation and System views, and chat with NOVA in English, Bangla or Roman
+Bangla. Browser simulation needs no backend and no API key.
+
+Connection setup is automatic from `config.json`, `js/config.js` and backend
+discovery at `/api/connection/config`. Normal use needs no URL entry. See
+`CONNECTION_SETUP.md`.
 
 ## What is inside
 
-- `index.html` — dashboard page: status cards, vitals simulator with chart,
-  alerts, medicine reminder, project information, companion chat panel
-- `css/styles.css` — clean professional styling, responsive
+- `index.html` — grouped Overview, Patient Care, Simulation and System views
+- `config.json` — deployment connection settings, no secrets
+- `js/config.js` — central defaults, validation and backend discovery
+- `js/views.js` — grouped views and role-aware visibility
+- `css/styles.css` — restrained clinical styling, responsive light and dark
 - `js/companion.js` — companion AI engine: guardrails first, context yes/no,
   name and likes memory, dynamic unknown-question answers, never a dead end
 - `js/phrases.js` — phrase database: 20,851 phrases (existing 16,254-row
@@ -36,7 +42,7 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Expected test result: 50 passed, 0 failed.
+Run every JavaScript test in `tests/` and backend tests in `backend/tests/`.
 
 ## Deploy to GitHub Pages
 

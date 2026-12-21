@@ -29,10 +29,10 @@ function publish(){
 }
 function draw(){
  var w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h);
- ctx.fillStyle='#f4f8f7';ctx.fillRect(0,0,w,h);
- ctx.strokeStyle='#dbe3ea';for(var x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ var styles=getComputedStyle(document.body);ctx.fillStyle=styles.getPropertyValue('--surface-2')||'#eef4f4';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle=styles.getPropertyValue('--line')||'#d7e1e3';for(var x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
  for(var y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- ctx.fillStyle='#dff3e4';ctx.strokeRect(520,35,105,90);ctx.fillStyle='#14743c';ctx.font='bold 15px system-ui';ctx.fillText('SAFE SPACE',535,62);
+ ctx.fillStyle=styles.getPropertyValue('--accent-soft')||'#e2f0ed';ctx.fillRect(520,35,105,90);ctx.strokeRect(520,35,105,90);ctx.fillStyle=styles.getPropertyValue('--accent')||'#0b6e63';ctx.font='bold 15px system-ui';ctx.fillText('SAFE SPACE',535,62);
  if(state.obstacle){ctx.fillStyle='#f6c453';ctx.fillRect(330,85,45,130);ctx.fillStyle='#5c4300';ctx.fillText('OBSTACLE',318,75)}
  ctx.save();ctx.translate(chair.x,chair.y);ctx.rotate(chair.heading*Math.PI/180);
  ctx.fillStyle='rgba(15,107,92,.18)';ctx.beginPath();ctx.moveTo(24,0);ctx.arc(24,0,105,-.38,.38);ctx.closePath();ctx.fill();

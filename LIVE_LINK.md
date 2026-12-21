@@ -6,11 +6,13 @@ time and detects every lost, duplicated, reordered or corrupt packet.
 
 ## How connection starts
 
-- Browser simulation: connected instantly on page load, sequenced locally.
-- Proteus bridge or Real hardware selected: auto-connect starts at once to
-  the saved bridge URL, default `ws://nova-pi.local:8765`.
-- Page reload with a saved bridge source: auto-connect starts on load.
-- Connect button: saves the URL and reconnects. Disconnect stops retries.
+- Connection settings load from `config.json`, then backend discovery at
+  `/api/connection/config`. Normal use needs no manual URL entry.
+- Browser simulation mode: connected instantly on page load, sequenced locally.
+- Proteus or hardware mode: auto-connect starts at once to configured
+  `liveLinkUrl`, default `ws://nova-pi.local:8765`.
+- Advanced override in System view is doctor/admin troubleshooting only and
+  applies to the current browser session.
 - Live Connection is shown only after a verified snapshot or telemetry
   packet is applied. Socket open alone never claims Live Connection.
 

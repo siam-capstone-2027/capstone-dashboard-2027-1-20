@@ -6,19 +6,21 @@ var patients={
  rokeya:{label:'Rokeya Sultana',id:'PT-2026-003',name:'Rokeya Sultana',age:74,sex:'Female',bloodGroup:'A+',district:'Khulna',hr:112,spo2:91,temp:38.4,battery:41,note:'Attention simulated profile',careNote:'Needs attention screening, recheck readings and inform doctor and family.',allergies:['Dust sensitivity recorded'],nextAppointment:'21 Dec 2026, 09:00 AM',doctor:{name:'Dr. Farhana Chowdhury',specialty:'Geriatric Medicine'},caregiver:{name:'Mst. Nasima Khatun',relation:'Trained caregiver'},emergencyContact:{name:'Farzana Ahmed',relation:'Daughter'},conditions:['Hypertension','Acid reflux'],prescription:{id:'SIM-RX-003',doctor:'Dr. Farhana Chowdhury',status:'Verified simulated doctor prescription',review:'20 Jan 2027'},medications:[{name:'Losartan 50 mg',time:'20:00',instruction:'1 tablet once daily after dinner for 30 days'},{name:'Omeprazole 20 mg',time:'07:30',instruction:'1 capsule once daily before breakfast for 14 days'}]}
 };
 var roles={
+ admin:{label:'Admin View',desc:'Accounts, registry, assignment and all dashboard sections.',hide:[]},
  doctor:{label:'Doctor View',desc:'Full readings, alerts, care profile and controls.',hide:[]},
  patient:{label:'Patient View',desc:'Simple condition, medicine and companion support.',hide:['.simulation-panel','#projectPanel']},
  caregiver:{label:'Caregiver View',desc:'Medicine, alerts, movement and daily care actions.',hide:['#projectPanel']},
  relative:{label:'Family View',desc:'Plain condition summary, movement and emergency alerts only.',hide:['.simulation-panel','#projectPanel','#simulatorPanel']}
 };
 var I18N={
- en:{title:'Smart Wheelchair for Safe Navigation and Remote Biomedical Monitoring',subtitle:'NOVA companion · One wheelchair · One active patient · Live care dashboard',heart:'Heart Rate',temp:'Temperature',battery:'Battery',access:'Access and Live Link',userType:'User type',patient:'Patient',source:'Data source',movement:'Movement',careProfile:'Patient Care Profile',doctor:'Doctor',medication:'Medication Schedule',medicineReminder:'Medicine Reminder',alerts:'Alerts',systemStatus:'System Status',companion:'NOVA — Companion AI Chat',send:'Send',live:'Live Connection',lost:'Connection Lost',dark:'Dark',light:'Light',simulated:'Simulated care data — screening only, not diagnosis.',screening:'Screening',simLevel:'Simulated level',liveSim:'Live Simulation + Dashboard',liveSimHelp:'Change simulation data here. Dashboard cards, status, alerts and companion readings update together.',vitalsSim:'Vitals Simulator',vitalsHelp:'Change values to review the response. Companion readings update with the same values.',normalPreset:'Normal preset',attentionPreset:'Needs attention preset',feverPreset:'Fever preset (39°C)',chartNote:'Heart-rate history from simulator changes.',medicineNote:'Saved name and time only. No dose change.',projectInfo:'Project Information',chatHelp:'Chat in English, Bangla or Roman Bangla. Use a suggestion or type your own question.',previousChats:'Previous chats',newChat:'+ New chat',askPlaceholder:'Ask about condition, medicine, doctor or appointment…',connect:'Connect',disconnect:'Disconnect',bridgeHelp:'Proteus and hardware become Live Connection only after their bridge sends real messages. No bridge means Connection Lost.',savedOnly:'Saved care information only'},
- bn:{title:'নিরাপদ চলাচল ও দূরবর্তী স্বাস্থ্য পর্যবেক্ষণের জন্য স্মার্ট হুইলচেয়ার',subtitle:'নোভা সঙ্গী · একটি হুইলচেয়ার · একজন সক্রিয় রোগী · লাইভ যত্ন ড্যাশবোর্ড',heart:'হৃদস্পন্দন',temp:'তাপমাত্রা',battery:'ব্যাটারি',access:'ব্যবহারকারী ও লাইভ সংযোগ',userType:'ব্যবহারকারীর ধরন',patient:'রোগী',source:'তথ্যের উৎস',movement:'চলাচল',careProfile:'রোগীর যত্নের তথ্য',doctor:'ডাক্তার',medication:'ওষুধের সময়সূচি',medicineReminder:'ওষুধের স্মরণ',alerts:'সতর্কতা',systemStatus:'সিস্টেমের অবস্থা',companion:'নোভা — সঙ্গী AI চ্যাট',send:'পাঠান',live:'লাইভ সংযোগ',lost:'সংযোগ বিচ্ছিন্ন',dark:'ডার্ক',light:'লাইট',simulated:'সিমুলেটেড যত্নের তথ্য — শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।',screening:'স্ক্রিনিং',simLevel:'সিমুলেটেড মাত্রা',liveSim:'লাইভ সিমুলেশন ও ড্যাশবোর্ড',liveSimHelp:'এখানে সিমুলেশনের তথ্য বদলান। কার্ড, অবস্থা, সতর্কতা ও সঙ্গীর তথ্য একসঙ্গে হালনাগাদ হবে।',vitalsSim:'শারীরিক তথ্যের সিমুলেটর',vitalsHelp:'প্রতিক্রিয়া দেখতে মান বদলান। সঙ্গীর তথ্যও একই মান অনুযায়ী বদলাবে।',normalPreset:'স্বাভাবিক প্রিসেট',attentionPreset:'মনোযোগ প্রয়োজন প্রিসেট',feverPreset:'জ্বরের প্রিসেট (৩৯°C)',chartNote:'সিমুলেটর পরিবর্তন থেকে হৃদস্পন্দনের ইতিহাস।',medicineNote:'শুধু সংরক্ষিত নাম ও সময়। ডোজ বদলানো যাবে না।',projectInfo:'প্রকল্পের তথ্য',chatHelp:'ইংরেজি, বাংলা বা রোমান বাংলায় কথা বলুন। পরামর্শ ব্যবহার করুন অথবা নিজের প্রশ্ন লিখুন।',previousChats:'আগের চ্যাট',newChat:'+ নতুন চ্যাট',askPlaceholder:'অবস্থা, ওষুধ, ডাক্তার বা সাক্ষাৎ সম্পর্কে জিজ্ঞাসা করুন…',connect:'সংযোগ করুন',disconnect:'সংযোগ বিচ্ছিন্ন করুন',bridgeHelp:'ব্রিজ থেকে প্রকৃত বার্তা এলেই Proteus ও হার্ডওয়্যার লাইভ সংযোগ দেখাবে। ব্রিজ না থাকলে সংযোগ বিচ্ছিন্ন থাকবে।',savedOnly:'শুধু সংরক্ষিত যত্নের তথ্য'}
+ en:{title:'Smart Wheelchair',subtitle:'Safe navigation · Remote biomedical monitoring · NOVA companion',heart:'Heart Rate',temp:'Temperature',battery:'Battery',access:'System Access',userType:'User type',patient:'Patient',source:'Data source',movement:'Movement',careProfile:'Patient Care Profile',doctor:'Doctor',medication:'Medication Schedule',medicineReminder:'Medicine Reminder',alerts:'Alerts',systemStatus:'System Status',companion:'NOVA — Companion AI Chat',send:'Send',live:'Live Connection',lost:'Connection Lost',dark:'Dark',light:'Light',simulated:'Simulated care data — screening only, not diagnosis.',screening:'Screening',simLevel:'Simulated level',liveSim:'Live Simulation',liveSimHelp:'Change simulation data here. Dashboard cards, status, alerts and companion readings update together.',vitalsSim:'Vitals Simulator',vitalsHelp:'Change values to review the response. Companion readings update with the same values.',normalPreset:'Normal preset',attentionPreset:'Needs attention preset',feverPreset:'Fever preset (39°C)',chartNote:'Heart-rate history from simulator changes.',medicineNote:'Saved name and time only. No dose change.',projectInfo:'Project Information',chatHelp:'Chat in English, Bangla or Roman Bangla. Use a suggestion or type your own question.',previousChats:'Previous chats',newChat:'+ New chat',askPlaceholder:'Ask about condition, medicine, doctor or appointment…',connect:'Connect',disconnect:'Disconnect',bridgeHelp:'Live Connection appears only after a verified snapshot or telemetry packet. No verified packet means Connection Lost.',savedOnly:'Saved care information only'},
+ bn:{title:'স্মার্ট হুইলচেয়ার',subtitle:'নিরাপদ চলাচল · দূরবর্তী স্বাস্থ্য পর্যবেক্ষণ · নোভা সঙ্গী',heart:'হৃদস্পন্দন',temp:'তাপমাত্রা',battery:'ব্যাটারি',access:'সিস্টেম অ্যাক্সেস',userType:'ব্যবহারকারীর ধরন',patient:'রোগী',source:'তথ্যের উৎস',movement:'চলাচল',careProfile:'রোগীর যত্নের তথ্য',doctor:'ডাক্তার',medication:'ওষুধের সময়সূচি',medicineReminder:'ওষুধের স্মরণ',alerts:'সতর্কতা',systemStatus:'সিস্টেমের অবস্থা',companion:'নোভা — সঙ্গী AI চ্যাট',send:'পাঠান',live:'লাইভ সংযোগ',lost:'সংযোগ বিচ্ছিন্ন',dark:'ডার্ক',light:'লাইট',simulated:'সিমুলেটেড যত্নের তথ্য — শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।',screening:'স্ক্রিনিং',simLevel:'সিমুলেটেড মাত্রা',liveSim:'লাইভ সিমুলেশন',liveSimHelp:'এখানে সিমুলেশনের তথ্য বদলান। কার্ড, অবস্থা, সতর্কতা ও সঙ্গীর তথ্য একসঙ্গে হালনাগাদ হবে।',vitalsSim:'শারীরিক তথ্যের সিমুলেটর',vitalsHelp:'প্রতিক্রিয়া দেখতে মান বদলান। সঙ্গীর তথ্যও একই মান অনুযায়ী বদলাবে।',normalPreset:'স্বাভাবিক প্রিসেট',attentionPreset:'মনোযোগ প্রয়োজন প্রিসেট',feverPreset:'জ্বরের প্রিসেট (৩৯°C)',chartNote:'সিমুলেটর পরিবর্তন থেকে হৃদস্পন্দনের ইতিহাস।',medicineNote:'শুধু সংরক্ষিত নাম ও সময়। ডোজ বদলানো যাবে না।',projectInfo:'প্রকল্পের তথ্য',chatHelp:'ইংরেজি, বাংলা বা রোমান বাংলায় কথা বলুন। পরামর্শ ব্যবহার করুন অথবা নিজের প্রশ্ন লিখুন।',previousChats:'আগের চ্যাট',newChat:'+ নতুন চ্যাট',askPlaceholder:'অবস্থা, ওষুধ, ডাক্তার বা সাক্ষাৎ সম্পর্কে জিজ্ঞাসা করুন…',connect:'সংযোগ করুন',disconnect:'সংযোগ বিচ্ছিন্ন করুন',bridgeHelp:'যাচাই করা স্ন্যাপশট বা টেলিমেট্রি প্যাকেট এলেই লাইভ সংযোগ দেখাবে। যাচাই করা প্যাকেট না এলে সংযোগ বিচ্ছিন্ন থাকবে।',savedOnly:'শুধু সংরক্ষিত যত্নের তথ্য'}
 };
 var savedAssignment=null;try{savedAssignment=JSON.parse(localStorage.getItem('dashWheelchairAssignment')||'null')}catch(e){}
 var assignment=(savedAssignment&&patients[savedAssignment.patient_key]&&savedAssignment.device_id===window.SingleWheelchair.DEVICE_ID)?savedAssignment:window.SingleWheelchair.createAssignment('farida',patients.farida.id,'doctor',null);
 localStorage.setItem('dashWheelchairAssignment',JSON.stringify(assignment));
-var ctx={role:'doctor',patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:'Browser simulation',connected:true,motion:'Stationary',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:localStorage.getItem('dashLang')||'en',theme:localStorage.getItem('dashTheme')||'light'};
+var initialConfig=window.NovaConfig?window.NovaConfig.get():{systemId:assignment.device_id,sourceMode:'simulation',backendUrl:'http://nova-pi.local:8000',liveLinkUrl:'ws://nova-pi.local:8765'};
+var ctx={role:null,patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:window.NovaConfig?window.NovaConfig.sourceLabel(initialConfig.sourceMode):'Browser simulation',connected:initialConfig.sourceMode==='simulation',motion:initialConfig.sourceMode==='simulation'?'Stationary':'Unknown — link offline',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:(new URLSearchParams(location.search).get('lang')==='bn'?'bn':localStorage.getItem('dashLang')||'en'),theme:(new URLSearchParams(location.search).get('theme')==='dark'?'dark':localStorage.getItem('dashTheme')||'light'),config:initialConfig};
 function profile(){return patients[ctx.patient];}
 ctx.profile=profile();
 window.dashboardContext=ctx;
@@ -33,15 +35,13 @@ function applyLangTheme(){
  el('langToggle').textContent=ctx.lang==='bn'?'English':'বাংলা';
  el('themeToggle').textContent=ctx.theme==='dark'?t('light'):t('dark');
  var bn=ctx.lang==='bn';
- var roleNames=bn?['ডাক্তার','রোগী','যত্নকারী','আত্মীয় / পরিবার']:['Doctor','Patient','Caregiver','Relative / Family'];
- Array.prototype.forEach.call(el('roleSelect').options,function(o,i){o.textContent=roleNames[i];});
  var sourceNames=bn?['ব্রাউজার সিমুলেশন','Proteus ব্রিজ','প্রকৃত হার্ডওয়্যার']:['Browser simulation','Proteus bridge','Real hardware'];
  Array.prototype.forEach.call(el('sourceSelect').options,function(o,i){o.textContent=sourceNames[i];});
  el('chatInput').placeholder=t('askPlaceholder');
  el('langToggle').setAttribute('aria-label',bn?'Switch dashboard language to English':'ড্যাশবোর্ডের ভাষা বাংলায় বদলান');
  el('themeToggle').setAttribute('aria-label',bn?'ডার্ক বা লাইট মোড বদলান':'Switch dark or light mode');
  el('themeToggle').setAttribute('aria-pressed',ctx.theme==='dark'?'true':'false');
- document.title=t('title')+' — Group 2027.1.20';
+ document.title=t('title')+' · Group 2027.1.20';
  localStorage.setItem('dashLang',ctx.lang);localStorage.setItem('dashTheme',ctx.theme);
 }
 function renderCare(){
@@ -60,10 +60,8 @@ function render(){
  el('linkSource').textContent=(ctx.lang==='bn'?({'Browser simulation':'ব্রাউজার সিমুলেশন','Proteus bridge':'Proteus ব্রিজ','Real hardware':'প্রকৃত হার্ডওয়্যার'}[ctx.source]||ctx.source):ctx.source)+(ctx.connected?(ctx.lang==='bn'?' সংযুক্ত':' connected'):(ctx.lang==='bn'?' সংযোগ নেই':' disconnected'));
  el('linkLatency').textContent=ctx.connected?((ctx.latencyMs!=null?'Delay '+ctx.latencyMs+' ms':'Delay —')+(ctx.rttMs!=null?' · RTT '+ctx.rttMs+' ms':'')+(ctx.lastSeq!=null?' · Seq '+ctx.lastSeq:'')):(ctx.stale?'Stale data — reconnecting':'Reconnecting automatically');
  el('motionStatus').textContent=ctx.lang==='bn'?({'Stationary':'স্থির','Moving forward':'সামনে চলছে','Turning left':'বামে ঘুরছে','Turning right':'ডানে ঘুরছে','Emergency stopped':'জরুরি থামানো হয়েছে','Stopped — obstacle ahead':'থেমেছে — সামনে বাধা','Stopped — fall-like motion':'থেমেছে — পড়ে যাওয়ার মতো নড়াচড়া','Stopped — fallback active':'থেমেছে — ফলব্যাক সক্রিয়','Unknown — link offline':'অজানা — সংযোগ নেই'}[ctx.motion]||ctx.motion):ctx.motion;
- el('assignedPatient').textContent=profile().label+' · '+profile().id;el('wheelchairBinding').textContent='Wheelchair '+ctx.deviceId+' · One active patient · Assignment v'+ctx.assignmentVersion;el('assignmentPatient').value=ctx.patient;el('assignmentSetup').style.display=window.SingleWheelchair.PERMISSIONS[ctx.role].changeAssignment?'':'none';el('roleSummary').textContent=roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc+(ctx.bindingWarning?' · '+ctx.bindingWarning:'');
- document.body.dataset.role=ctx.role;
- ['.simulation-panel','#projectPanel','#simulatorPanel'].forEach(function(sel){document.querySelectorAll(sel).forEach(function(n){n.style.display='';});});
- roles[ctx.role].hide.forEach(function(sel){document.querySelectorAll(sel).forEach(function(n){n.style.display='none';});});
+ el('assignedPatient').textContent=profile().label+' · '+profile().id;el('wheelchairBinding').textContent='Wheelchair '+ctx.deviceId+' · One active patient · Assignment v'+ctx.assignmentVersion;el('assignmentPatient').value=ctx.patient;el('roleSummary').textContent=ctx.role&&roles[ctx.role]?roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc+(ctx.bindingWarning?' · '+ctx.bindingWarning:''):'Sign in to see your role dashboard.';
+ if(ctx.role)document.body.dataset.role=ctx.role;else delete document.body.dataset.role;
  renderCare();applyLangTheme();stamp();
  document.dispatchEvent(new CustomEvent('dashboard-context',{detail:ctx}));
 }
@@ -77,8 +75,9 @@ function setPatient(key,confirmedRole){
 }
 el('langToggle').addEventListener('click',function(){ctx.lang=ctx.lang==='bn'?'en':'bn';render();});
 el('themeToggle').addEventListener('click',function(){ctx.theme=ctx.theme==='dark'?'light':'dark';render();});
-el('roleSelect').addEventListener('change',function(){ctx.role=this.value;render();});
+window.setDashboardRole=function(role){ctx.role=window.RoleAccess&&window.RoleAccess.isHumanRole(role)?role:null;render();};
 el('applyAssignment').addEventListener('click',function(){
+ if(!window.RoleAccess||!window.RoleAccess.canDo(ctx.role,'assignmentChange')){el('assignmentStatus').textContent='Only a signed-in doctor or admin can change assignment.';return;}
  if(!el('assignmentConfirm').checked){el('assignmentStatus').textContent='Tick confirmation before changing the assigned patient.';return;}
  try{setPatient(el('assignmentPatient').value,ctx.role);el('assignmentConfirm').checked=false;el('assignmentStatus').textContent='Assigned '+profile().label+' to '+ctx.deviceId+'. All roles now view this same patient.';document.dispatchEvent(new CustomEvent('wheelchair-assignment',{detail:assignment}));}
  catch(e){el('assignmentStatus').textContent=e.message;}
@@ -95,7 +94,9 @@ function applyBridgeState(d){
  var changed=[];
  pairs.forEach(function(pair){if(pair[1]!=null){el(pair[0]).value=pair[1];changed.push(pair[0]);}});
  if(d.motion)ctx.motion=d.motion;
+ if(d.gps||d.lat!=null||d.latitude!=null)ctx.gps=d.gps||d;
  ctx.connected=true;ctx.stale=false;
+ document.dispatchEvent(new CustomEvent('wheelchair-telemetry',{detail:d}));
  changed.forEach(function(id){el(id).dispatchEvent(new Event('input',{bubbles:true}));});
  render();
 }
@@ -116,17 +117,40 @@ function ensureLiveClient(){
  return liveClient;
 }
 function autoConnectBridge(){
- var url=el('bridgeUrl').value.trim()||localStorage.getItem('dashBridgeUrl')||'ws://nova-pi.local:8765';
+ var cfg=window.NovaConfig?window.NovaConfig.get():ctx.config;
+ var url=(cfg&&cfg.liveLinkUrl)||el('bridgeUrl').value.trim()||'ws://nova-pi.local:8765';
  el('bridgeUrl').value=url;
- localStorage.setItem('dashBridgeUrl',url);
  ctx.connected=false;ctx.stale=false;ctx.motion='Unknown — link offline';render();
  var client=ensureLiveClient();
  if(client)client.connect(url);
 }
+function applyConnectionConfig(cfg){
+ if(!cfg)return;
+ ctx.config=cfg;
+ if(cfg.systemId&&cfg.systemId!==ctx.deviceId){
+  ctx.bindingWarning='Configured system '+cfg.systemId+' does not match assigned wheelchair '+ctx.deviceId+'. Data stays blocked until configuration is corrected.';
+ }
+ el('backendUrl').value=cfg.backendUrl;
+ el('bridgeUrl').value=cfg.liveLinkUrl;
+ el('piHost').value=cfg.piHost;
+ var label=window.NovaConfig?window.NovaConfig.sourceLabel(cfg.sourceMode):cfg.sourceMode;
+ if(ctx.source!==label){
+  ctx.source=label;
+  el('sourceSelect').value=label;
+  if(label==='Browser simulation'){
+   if(liveClient)liveClient.disconnect();
+   ctx.connected=true;ctx.stale=false;ctx.motion='Stationary';render();
+  }else{
+   autoConnectBridge();
+  }
+ }else{
+  el('sourceSelect').value=label;
+  render();
+ }
+}
 el('sourceSelect').addEventListener('change',function(){
  ctx.source=this.value;
- localStorage.setItem('dashSource',ctx.source);
- el('bridgeRow').style.display=this.value==='Browser simulation'?'none':'flex';
+ if(window.NovaConfig)window.NovaConfig.setRuntime({sourceMode:this.value});
  if(this.value==='Browser simulation'){
   if(liveClient)liveClient.disconnect();
   ctx.connected=true;ctx.stale=false;ctx.motion='Stationary';render();
@@ -134,7 +158,16 @@ el('sourceSelect').addEventListener('change',function(){
   autoConnectBridge();
  }
 });
-el('connectBridge').addEventListener('click',function(){autoConnectBridge();});
+el('connectBridge').addEventListener('click',function(){
+ if(window.NovaConfig)window.NovaConfig.setRuntime({liveLinkUrl:el('bridgeUrl').value.trim(),backendUrl:el('backendUrl').value.trim(),piHost:el('piHost').value.trim(),sourceMode:ctx.source});
+ autoConnectBridge();
+});
+el('backendUrl').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({backendUrl:this.value.trim()});});
+el('bridgeUrl').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({liveLinkUrl:this.value.trim()});});
+el('piHost').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({piHost:this.value.trim()});});
+document.addEventListener('nova-config',function(e){
+ if(e.detail&&e.detail.reason==='discovery')applyConnectionConfig(e.detail.config);
+});
 el('disconnectBridge').addEventListener('click',function(){
  if(liveClient)liveClient.disconnect();
  ctx.connected=ctx.source==='Browser simulation';ctx.stale=false;
@@ -150,7 +183,7 @@ document.addEventListener('simulation-state',function(e){
  else if(d==='ESP32 FALLBACK')ctx.motion='Stopped — fallback active';
  else if(e.detail.motion)ctx.motion=e.detail.motion;
  if(localHub&&localReceiver){
-  var packet=localHub.publish(window.SingleWheelchair.stamp({hr:+el('hrRange').value,spo2:+el('spo2Range').value,temp:+el('tempRange').value,battery:+el('batteryRange').value,motion:ctx.motion,decision:d},assignment));
+  var gps=window.NovaGps?window.NovaGps.simulatedPoint(e.detail.chair,ctx.motion,d):null;ctx.gps=gps;var packet=localHub.publish(window.SingleWheelchair.stamp({hr:+el('hrRange').value,spo2:+el('spo2Range').value,temp:+el('tempRange').value,battery:+el('batteryRange').value,motion:ctx.motion,decision:d,gps:gps},assignment));
   localReceiver.receive(packet);
  }else{ctx.connected=true;}
  render();
@@ -162,12 +195,11 @@ document.addEventListener('simulation-state',function(e){
  });
 });
 window.refreshDashboardAccess=render;
-var savedSource=localStorage.getItem('dashSource');
-var savedUrl=localStorage.getItem('dashBridgeUrl');
-if(savedUrl)el('bridgeUrl').value=savedUrl;
-if(savedSource&&savedSource!=='Browser simulation'){
- ctx.source=savedSource;el('sourceSelect').value=savedSource;
- el('bridgeRow').style.display='flex';
+el('backendUrl').value=initialConfig.backendUrl;
+el('bridgeUrl').value=initialConfig.liveLinkUrl;
+el('piHost').value=initialConfig.piHost;
+el('sourceSelect').value=ctx.source;
+if(ctx.source!=='Browser simulation'){
  setTimeout(autoConnectBridge,0);
 }
 window.setDashboardMotion=function(m){ctx.motion=m;render();};

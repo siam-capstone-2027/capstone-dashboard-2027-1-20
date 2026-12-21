@@ -47,20 +47,34 @@ function create(opts){opts=opts||{};var storage=opts.storage||(typeof localStora
  return{essentialOnly:essentialOnly,mergeEssential:mergeEssential,saveEssential:saveEssential,loadEssential:loadEssential,enqueue:enqueue,queue:queue,syncNow:syncNow,reply:reply,
   onStatus:function(f){listeners.push(f)},getStatus:function(){return{status:status,mode:mode,pending:queue(currentScope).length}},namespace:namespace,setStatus:setStatus}}
 function initBrowser(){var el=function(id){return document.getElementById(id)};
- function paint(s,m,p){var n=el('hybridStatus');if(n)n.textContent=(s==='Synced'?'Synced':s==='Syncing'?'Syncing':m)+(p?' · '+p+' queued':'');var b=el('hybridMode');if(b)b.textContent=m}
- var h=create({backendUrl:function(){return el('backendUrl')?el('backendUrl').value:''},token:function(){return window.novaAuth?window.novaAuth.token():(el('backendToken')?el('backendToken').value.trim():'')},scopeIdentity:function(){var a=window.novaAuth&&window.novaAuth.account();return a?{account_id:a.id,role:a.role,system_id:a.system_id||a.device_id,patient_id:a.patient_id}:{account_id:'preview',role:(window.dashboardContext||{}).role||'preview'}},onStatus:paint});
+ function paint(s,m,p){var n=el('hybridStatus');if(n)n.textContent=(s==='Synced'?'Synced':s==='Syncing'?'Syncing':'Offline-ready')+(p?' · '+p+' queued':'');var b=el('hybridMode');if(b)b.textContent=m}
+ var h=create({backendUrl:function(){return window.NovaConfig?window.NovaConfig.get().backendUrl:(el('backendUrl')?el('backendUrl').value:'')},token:function(){return window.novaAuth?window.novaAuth.token():(el('backendToken')?el('backendToken').value.trim():'')},scopeIdentity:function(){var a=window.novaAuth&&window.novaAuth.account();return a?{account_id:a.id,role:a.role,system_id:a.system_id||a.device_id,patient_id:a.patient_id}:{account_id:'preview',role:(window.dashboardContext||{}).role||'preview'}},onStatus:paint});
  window.hybridNova=h;
  function pid(){var c=window.dashboardContext;return c?c.patientId:'PT-2026-001'}function binding(){var c=window.dashboardContext||{},a=window.novaAuth&&window.novaAuth.account();return{system_id:c.deviceId,device_id:c.deviceId,assignment_version:c.assignmentVersion,account_id:a?a.id:'preview',role:a?a.role:c.role,patient_id:pid()}}
  function cacheProfile(){var p=window.dashboardContext&&window.dashboardContext.profile;if(!p)return;
   var c=window.dashboardContext;h.saveEssential(p.id,{system_id:c.deviceId,device_id:c.deviceId,assignment_version:c.assignmentVersion,patient_id:p.id,profile:p,verified_prescription:Object.assign({status:'verified',version:1},p.prescription),medications:p.medications,doctor:p.doctor,caregiver:p.caregiver,relative:p.emergencyContact,allergies:p.allergies,reminders:p.medications,emergency:p.emergencyContact,voice:{profile_id:'nova_woman_v1',whisper:'local',piper:'local'}},binding())}
+ var lastDiscoveryRetry=Date.now();
+ function maybeSync(){
+  if(!navigator.onLine){h.setStatus('On-device AI','On-device AI');return}
+  var discovery=window.NovaConfig&&window.NovaConfig.discovery();
+  if(discovery&&(discovery.status==='fallback'||discovery.status==='checking'||discovery.status==='not-started')){
+   h.setStatus('On-device AI','On-device AI');
+   if(discovery.status==='fallback'&&Date.now()-lastDiscoveryRetry>30000&&window.NovaConfig.discover){
+    lastDiscoveryRetry=Date.now();
+    window.NovaConfig.discover().then(function(){if(window.NovaConfig.discovery().backendReachable)h.syncNow(pid(),binding())});
+   }
+   return;
+  }
+  h.syncNow(pid(),binding());
+ }
  document.addEventListener('dashboard-context',cacheProfile);
- document.addEventListener('prescription-verified',function(e){h.enqueue('prescription_pending',Object.assign(binding(),{patient_id:pid(),upload_id:e.detail&&e.detail.upload_id,status:'verified'}),null,binding());h.syncNow(pid(),binding())});
- document.addEventListener('simulation-state',function(e){h.enqueue('telemetry',Object.assign(binding(),{patient_id:pid(),decision:e.detail.decision,detail:e.detail.detail}),null,binding());if(navigator.onLine)h.syncNow(pid(),binding())});
- window.addEventListener('online',function(){h.syncNow(pid(),binding())});
+ document.addEventListener('prescription-verified',function(e){h.enqueue('prescription_pending',Object.assign(binding(),{patient_id:pid(),upload_id:e.detail&&e.detail.upload_id,status:'verified'}),null,binding());maybeSync()});
+ document.addEventListener('simulation-state',function(e){h.enqueue('telemetry',Object.assign(binding(),{patient_id:pid(),decision:e.detail.decision,detail:e.detail.detail}),null,binding());maybeSync()});
+ window.addEventListener('online',function(){lastDiscoveryRetry=0;maybeSync()});
  window.addEventListener('offline',function(){h.setStatus('On-device AI','On-device AI')});
- document.addEventListener('DOMContentLoaded',function(){cacheProfile();paint(navigator.onLine?'Synced':'On-device AI',navigator.onLine?'Cloud AI':'On-device AI',h.queue(binding()).length);if(navigator.onLine)h.syncNow(pid(),binding())});
+ document.addEventListener('DOMContentLoaded',function(){cacheProfile();paint('On-device AI','On-device AI',h.queue(binding()).length);if(window.NovaConfig&&window.NovaConfig.ready)window.NovaConfig.ready.then(maybeSync);else maybeSync()});
  // SSE/WebSocket reconnect also triggers instant sync when bridge opens.
- document.addEventListener('click',function(e){if(e.target&&e.target.id==='connectBridge')setTimeout(function(){h.syncNow(pid(),binding())},300)});
+ document.addEventListener('click',function(e){if(e.target&&e.target.id==='connectBridge')setTimeout(maybeSync,300)});
 }
 return{create:create,essentialOnly:essentialOnly,mergeEssential:mergeEssential,initBrowser:initBrowser};
 });

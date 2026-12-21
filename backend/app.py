@@ -27,6 +27,7 @@ from prescription import compare_live, extract_pdf_text, parse_prescription
 import auth as authmod
 import registry as registrymod
 import chatbot_scope as scopemod
+import gps as gpsmod
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "patients.sqlite3"))
@@ -67,6 +68,7 @@ def connect() -> sqlite3.Connection:
     authmod.ensure_auth_tables(con)
     registrymod.ensure_default_registry(con, DEVICE_ID)
     scopemod.ensure_scope_tables(con)
+    gpsmod.ensure_gps_tables(con)
     return con
 
 
@@ -267,6 +269,72 @@ def enroll_care_circle(con,data,actor):
             "accounts":accounts,"assignment":assignment}
 
 
+
+def _clean_public_url(value, protocols):
+    value = str(value or "").strip().rstrip("/")
+    parsed = urlparse(value)
+    return value if parsed.scheme in protocols and parsed.netloc else None
+
+def connection_config(handler=None):
+    """Public, secret-free connection settings for dashboard discovery.
+
+    Environment is the deployment source of truth. The same values are used
+    by dashboard config.json and the Pi, ESP32, Mega, Proteus and simulation
+    examples. Tokens and passwords are never returned here.
+    """
+    source_mode = os.environ.get("DASHBOARD_SOURCE_MODE", "simulation").strip().lower()
+    if source_mode not in {"simulation", "proteus", "hardware"}:
+        source_mode = "simulation"
+    host = handler.headers.get("Host", "nova-pi.local:8000") if handler else "nova-pi.local:8000"
+    forwarded_proto = handler.headers.get("X-Forwarded-Proto", "http").split(",")[0].strip() if handler else "http"
+    if forwarded_proto not in {"http", "https"}:
+        forwarded_proto = "http"
+    backend_url = _clean_public_url(os.environ.get("PUBLIC_BACKEND_URL"), {"http", "https"}) or f"{forwarded_proto}://{host}"
+    pi_host = os.environ.get("PI_HOST", "nova-pi.local").strip() or "nova-pi.local"
+    live_link_url = _clean_public_url(os.environ.get("LIVE_LINK_URL"), {"ws", "wss"}) or f"ws://{pi_host}:8765"
+    return {
+        "systemId": SYSTEM_ID,
+        "componentIds": {
+            "raspberryPi": registrymod.COMPONENT_IDS["raspberry_pi"],
+            "esp32": registrymod.COMPONENT_IDS["esp32"],
+            "arduinoMega": registrymod.COMPONENT_IDS["arduino_mega"],
+        },
+        "sourceMode": source_mode,
+        "backendUrl": backend_url,
+        "liveLinkUrl": live_link_url,
+        "piHost": pi_host,
+        "autoDiscover": True,
+        # Public map settings only. A browser Maps key is referrer-restricted
+        # by design; never put a server key or any password here.
+        "googleMapsApiKey": os.environ.get("GOOGLE_MAPS_BROWSER_KEY", ""),
+        "maps": {"provider": "google", "defaultZoom": int(os.environ.get("MAPS_DEFAULT_ZOOM", "17"))},
+        "gps": {"enabled": os.environ.get("GPS_ENABLED", "1") == "1",
+                "staleAfterSeconds": 30, "source": "pi"},
+    }
+
+def connection_status(con=None):
+    """Backend reachability is separate from fresh wheelchair telemetry."""
+    last = None
+    fresh = False
+    if con is not None:
+        row = con.execute("SELECT recorded_at, source, connection_status FROM telemetry ORDER BY id DESC LIMIT 1").fetchone()
+        if row:
+            last = dict(row)
+            try:
+                stamp = datetime.fromisoformat(str(row["recorded_at"]).replace("Z", "+00:00"))
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                fresh = (datetime.now(timezone.utc) - stamp).total_seconds() <= 10
+            except ValueError:
+                fresh = False
+    return {
+        "gps": gpsmod.gps_status(con, SYSTEM_ID) if con is not None else {"available": False, "fix": False, "stale": True, "latest": None},
+        "backendReachable": True,
+        "telemetryFresh": fresh,
+        "lastTelemetry": last,
+        "detail": "Backend settings loaded. Live Connection still needs a verified Live Link packet.",
+    }
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "WheelchairDashboard/1.0"
 
@@ -330,11 +398,29 @@ class Handler(BaseHTTPRequestHandler):
             return self.websocket(q)
         if path == "/api/auth/permissions":
             return self.send_json(200, {"roles": {r: sorted(v) for r,v in authmod.PERMISSIONS.items()}, "simulated_demo_accounts": os.environ.get("DEMO_AUTH")=="1"})
+        if path == "/api/connection/config":
+            con = connect()
+            try:
+                return self.send_json(200, {"config": connection_config(self), "status": connection_status(con)})
+            finally:
+                con.close()
         auth = self.require_auth()
         if not auth:
             return
         con = connect()
         try:
+            if path == "/api/connection/status":
+                return self.send_json(200, {"config": connection_config(self), "status": connection_status(con), "role": auth["role"]})
+            if path in {"/api/gps/latest", "/api/gps/status", "/api/gps/route"}:
+                if not self.require_permission(auth, "gps:read"): return
+                a = get_assignment(con)
+                if a and not can_access(auth, a["patient_public_id"], con):
+                    return self.send_json(403, {"error": "patient_scope_forbidden"})
+                if path == "/api/gps/route":
+                    limit = q.get("limit", ["200"])[0]
+                    return self.send_json(200, {"system_id": DEVICE_ID, "points": gpsmod.gps_route(con, DEVICE_ID, limit)})
+                status = gpsmod.gps_status(con, DEVICE_ID)
+                return self.send_json(200, {"system_id": DEVICE_ID, **status})
             if path == "/api/summary":
                 if not self.require_permission(auth,"summary:read"): return
                 counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
@@ -449,6 +535,15 @@ class Handler(BaseHTTPRequestHandler):
             con=connect()
             try:
                 if path.endswith("login"):
+                    system_id=str(data.get("system_id") or data.get("device_id") or data.get("project_id") or "").strip()
+                    if system_id:
+                        if system_id != DEVICE_ID:
+                            return self.send_json(401,{"error":"invalid_credentials","message":"Login failed. Check Project/Device ID and password."})
+                        result,error=authmod.login_by_device(con,system_id,data.get("password",""),data.get("username") or None,self.client_ip(),self.headers.get("User-Agent",""))
+                        if error=="ambiguous_password":
+                            return self.send_json(409,{"error":error,"needs_username":True,"message":"This password matches more than one user on this wheelchair. Enter your username as well."})
+                        if error: return self.send_json(429 if error in {"rate_limited","account_locked"} else 401,{"error":error,"message":"Login failed. Check Project/Device ID and password."})
+                        return self.send_json(200,result)
                     result,error=authmod.login(con,data.get("username",""),data.get("password",""),self.client_ip(),self.headers.get("User-Agent",""))
                     if error: return self.send_json(429 if error in {"rate_limited","account_locked"} else 401,{"error":error,"message":"Login failed. Check username and password."})
                     return self.send_json(200,result)
@@ -667,6 +762,18 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute("INSERT INTO prescriptions(patient_id,doctor_id,condition_text,issued_date,review_date,status,source,confidence) VALUES (?,?,?,?,?,?,?,?)",(patient["id"],patient["doctor_id"],parsed.get("condition",""),parsed.get("date",""),"","verified_upload","pdf_upload",parsed.get("confidence",0)))
                 con.execute("UPDATE prescription_uploads SET status='verified',verified_by=? WHERE id=?",(auth["role"],upload_id));con.commit()
                 return self.send_json(200,{"status":"verified","medications_added":len(parsed["medications"])})
+            if path == "/api/gps":
+                if not self.require_permission(auth,"gps:write"): return
+                err=binding_error(con,data) or registrymod.validate_device_binding(con,auth,data,get_assignment(con))
+                if err:return self.send_json(403 if auth["role"]=="device" else 409,{"error":err})
+                public_id=data.get("patient_id") or (get_assignment(con) or {}).get("patient_public_id","")
+                if not can_access(auth,public_id,con):return self.send_json(403,{"error":"forbidden"})
+                point,gps_error=gpsmod.normalize_gps(data)
+                if gps_error:return self.send_json(422,{"error":gps_error,"message":"GPS point rejected. No position was stored."})
+                point_id=gpsmod.store_gps(con,DEVICE_ID,public_id,point)
+                event={"id":point_id,"system_id":DEVICE_ID,"patient_id":public_id,"gps":point}
+                publish(event)
+                return self.send_json(201,event)
             if path == "/api/telemetry":
                 if not self.require_permission(auth,"telemetry:write"): return
                 err=binding_error(con,data) or registrymod.validate_device_binding(con,auth,data,get_assignment(con))
@@ -677,6 +784,10 @@ class Handler(BaseHTTPRequestHandler):
                 row = get_patient(con, public_id)
                 if not row:
                     return self.send_json(404, {"error": "patient_not_found"})
+                gps_point=None
+                if isinstance(data.get("gps"),dict) or data.get("lat") is not None or data.get("latitude") is not None:
+                    gps_point,gps_error=gpsmod.normalize_gps(data)
+                    if gps_error:return self.send_json(422,{"error":gps_error,"message":"GPS point rejected. Telemetry was not stored."})
                 recorded = data.get("recorded_at") or datetime.now(timezone.utc).isoformat()
                 cur = con.execute("""INSERT INTO telemetry(patient_id,hr,spo2,temp_c,battery,motion_status,
                     connection_status,source,recorded_at) VALUES (?,?,?,?,?,?,?,?,?)""", (
@@ -690,6 +801,9 @@ class Handler(BaseHTTPRequestHandler):
                                     data.get("motion_status"), data.get("connection_status", "Live Connection"),
                                     recorded, row["id"]))
                 con.commit()
+                if gps_point:
+                    gpsmod.store_gps(con,DEVICE_ID,public_id,gps_point)
+                    data={**data,"gps":gps_point}
                 event = {"id": cur.lastrowid, "patient_id": public_id, **data, "recorded_at": recorded}
                 publish(event)
                 return self.send_json(201, event)

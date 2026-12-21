@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   var companion = new Companion(window.PHRASES || []);
-  var history = [75];
+  var history = [{hr:75,spo2:97,temp:36.5}]; var chartRaf=0;
   var els = {};
   ['hr','spo2','temp','battery'].forEach(function(k){
     els[k+'Range']=document.getElementById(k+'Range');
@@ -18,20 +18,47 @@
     return { hr:+els.hrRange.value, spo2:+els.spo2Range.value, temp:+els.tempRange.value };
   }
   function drawChart(){
-    var ctx=chart.getContext('2d'); var w=chart.width,h=chart.height;
-    ctx.clearRect(0,0,w,h);
-    ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--line')||'#dbe3ea'; ctx.beginPath();
-    [60,100].forEach(function(v){ var y=h-((v-30)/150)*(h-24)-12; ctx.moveTo(8,y); ctx.lineTo(w-8,y); });
-    ctx.stroke();
-    ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--accent')||'#0f6b5c'; ctx.lineWidth=2.5; ctx.beginPath();
-    history.forEach(function(v,i){
-      var x=history.length===1? w/2 : 12+(i/(history.length-1))*(w-24);
-      var y=h-((v-30)/150)*(h-24)-12;
-      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    if(chartRaf) return;
+    chartRaf=requestAnimationFrame(function(){
+      chartRaf=0;
+      var ctx=chart.getContext('2d'); var w=chart.width,h=chart.height;
+      var styles=getComputedStyle(document.body);
+      var line=styles.getPropertyValue('--line')||'#dbe3ea';
+      var muted=styles.getPropertyValue('--muted')||'#5b6b7a';
+      var ink=styles.getPropertyValue('--text')||'#17272e';
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle=styles.getPropertyValue('--surface-2')||'#eef4f4'; ctx.fillRect(0,0,w,h);
+      var pad={l:44,r:14,t:30,b:24}, plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
+      // Normalised screening scales, each labelled in the legend.
+      var series=[
+        {key:'hr',label:'Heart rate',unit:'BPM',min:30,max:180,band:[60,100],color:'#0f6b5c'},
+        {key:'spo2',label:'SpO2',unit:'%',min:70,max:100,band:[90,100],color:'#2563eb'},
+        {key:'temp',label:'Temperature',unit:'°C',min:32,max:42,band:[35,38],color:'#c2410c'}
+      ];
+      ctx.font='11px system-ui'; ctx.fillStyle=muted;
+      for(var i=0;i<=4;i++){
+        var gy=pad.t+plotH*i/4;
+        ctx.strokeStyle=line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(w-pad.r,gy); ctx.stroke();
+      }
+      ctx.fillText('older',pad.l,h-7); ctx.textAlign='right'; ctx.fillText('latest',w-pad.r,h-7); ctx.textAlign='left';
+      series.forEach(function(sr,idx){
+        function y(v){ return pad.t+plotH-(Math.max(sr.min,Math.min(sr.max,v))-sr.min)/(sr.max-sr.min)*plotH; }
+        // Screening band
+        ctx.fillStyle=sr.color+'14'; ctx.fillRect(pad.l,y(sr.band[1]),plotW,y(sr.band[0])-y(sr.band[1]));
+        ctx.strokeStyle=sr.color; ctx.lineWidth=2.4; ctx.lineJoin='round'; ctx.beginPath();
+        history.forEach(function(point,i){
+          var x=history.length===1?pad.l+plotW/2:pad.l+i/(history.length-1)*plotW;
+          if(i===0) ctx.moveTo(x,y(point[sr.key])); else ctx.lineTo(x,y(point[sr.key]));
+        });
+        ctx.stroke();
+        var last=history[history.length-1], lx=pad.l+plotW, ly=y(last[sr.key]);
+        ctx.fillStyle=sr.color; ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fill();
+        var legendX=pad.l+idx*190;
+        ctx.fillRect(legendX,10,18,3);
+        ctx.fillStyle=ink; ctx.font='bold 11px system-ui';
+        ctx.fillText(sr.label+' '+last[sr.key]+sr.unit+' (band '+sr.band[0]+'–'+sr.band[1]+')',legendX+24,15);
+      });
     });
-    ctx.stroke();
-    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--muted')||'#5b6b7a'; ctx.font='12px system-ui';
-    ctx.fillText('HR screening band 60-100 BPM',12,16);
   }
   function renderAlerts(){
     if(!companion.alerts.length){ alertsList.innerHTML='<li class="muted">'+((window.dashboardContext&&window.dashboardContext.lang==='bn')?'এখনো কোনো সতর্কতা নেই।':'No alerts yet.')+'</li>'; return; }
@@ -54,11 +81,11 @@
     statusDetail.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.detail+' Screening only, not diagnosis.' : st==='normal'
       ? (bn?'স্ক্রিনিং ফল স্বাভাবিক। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Screening result normal. Screening only, not diagnosis.')
       : (bn?'তথ্যে মনোযোগ প্রয়োজন। ঠিকভাবে আবার পরীক্ষা করে পরিবার বা ডাক্তারকে জানান। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.');
-    if(pushHistory){ history.push(v.hr); if(history.length>40) history.shift(); }
+    if(pushHistory){ history.push({hr:v.hr,spo2:v.spo2,temp:v.temp}); if(history.length>60) history.shift(); }
     drawChart(); renderAlerts();
   }
   ['hr','spo2','temp','battery'].forEach(function(k){
-    els[k+'Range'].addEventListener('input',function(){ update(k==='hr'); });
+    els[k+'Range'].addEventListener('input',function(){ update(k!=='battery'); });
   });
   function preset(hr,spo2,temp){
     els.hrRange.value=hr; els.spo2Range.value=spo2; els.tempRange.value=temp;
@@ -74,7 +101,7 @@
   function storeKey(){
     var a=window.novaAuth&&window.novaAuth.account();
     var c=window.dashboardContext||{};
-    var parts=[c.deviceId||'WC-2027.1.20-001',c.patientId||'PT-2026-001',a?a.id:'preview',a?a.role:(c.role||'preview')];
+    var parts=[c.deviceId||'WC-2027.1.20-001',c.patientId||'PT-2026-001',a?a.id:'signed-out',a?a.role:'signed-out'];
     return 'wheelchairCompanionChats.v2.'+parts.map(function(x){return encodeURIComponent(String(x))}).join('.');
   }
   var chatHistoryEl=document.getElementById('chatHistory');
@@ -177,7 +204,7 @@
     var finish=function(text){addMsg(text,'bot');chat.messages.push({who:'bot',text:text,ts:Date.now()});chat.updatedAt=Date.now();saveChats();renderHistory();renderAlerts();};
     if(window.hybridNova){
       var prof=window.dashboardContext&&window.dashboardContext.profile;
-      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),system_id:window.dashboardContext&&window.dashboardContext.deviceId,device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion,account_id:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().id:'preview',role:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().role:(window.dashboardContext&&window.dashboardContext.role)},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
+      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),system_id:window.dashboardContext&&window.dashboardContext.deviceId,device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion,account_id:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().id:'signed-out',role:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().role:'signed-out'},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
     }else finish(companion.reply(q).text);
   }
   document.getElementById('chatForm').addEventListener('submit',function(e){
@@ -189,6 +216,8 @@
     b.addEventListener('click',function(){ ask(b.getAttribute('data-q')); });
   });
   function reloadScopedChats(){
+    var account=window.novaAuth&&window.novaAuth.account();
+    if(!account){chats=[];activeChatId=null;loadedStoreKey=null;chatLog.innerHTML='';chatHistoryEl.innerHTML='';return;}
     if(storeKey()===loadedStoreKey) return;
     loadChats(); resetCompanionContext(activeChat());
     if(!activeChat()){makeChat();return;}
@@ -223,13 +252,15 @@
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape' && chatColumn.classList.contains('floating-open')) setChatOpen(false);
   });
-  loadChats();
+  // No chat is created or shown before login. nova-auth-change loads the
+  // signed-in account's scoped chats after login or session restore.
+  if(window.novaAuth&&window.novaAuth.account()){loadChats();
   if(!chats.length || !activeChat()){
     if(chats.length){ activeChatId=chats.slice().sort(function(a,b){ return b.updatedAt-a.updatedAt; })[0].id; resetCompanionContext(activeChat()); saveChats(); renderHistory(); renderMessages(); }
     else makeChat();
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
-  }
+  }}
   document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
   window.refreshDashboardVitals=function(){update(false);};
   window.dashboardCompanion=companion;

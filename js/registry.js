@@ -1,7 +1,7 @@
 (function(){'use strict';
 function el(id){return document.getElementById(id)}
 function val(id){var n=el(id);return n?n.value.trim():''}
-function backend(){return val('backendUrl').replace(/\/$/,'')}
+function backend(){return ((window.NovaConfig&&window.NovaConfig.get().backendUrl)||val('backendUrl')).replace(/\/$/,'')}
 function token(){return (window.novaAuth&&window.novaAuth.token())||val('backendToken')}
 function isAdmin(){var a=window.novaAuth&&window.novaAuth.account();return !!(a&&a.role==='admin')}
 function status(text){el('registryStatus').textContent=text}
