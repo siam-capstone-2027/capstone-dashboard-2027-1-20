@@ -38,7 +38,7 @@ assert.strictEqual(i18n.toEnglish('স্মার্ট হুইলচেয�
 // Strict 3-colour themes: only six core hex values in CSS, three per mode,
 // and no other hex/rgba colours in dashboard CSS or canvas JS.
 const hexes = [...new Set((css.match(/#[0-9A-Fa-f]{6}\b/g) || []).map(x => x.toUpperCase()))].sort();
-assert.deepStrictEqual(hexes, ['#071E24', '#0B6E63', '#143A36', '#2DD4BF', '#E8F5F1', '#F2F8F6'].sort());
+assert.deepStrictEqual(hexes, ['#0E7490', '#17324A', '#1E293B', '#38BDF8', '#F1F5F9', '#F5F9FC'].sort());
 assert.ok(!/rgba?\(/.test(css), 'CSS must derive opacity from core colours');
 for (const f of ['js/app.js', 'js/simulation.js', 'js/gps-maps.js']) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
@@ -54,10 +54,10 @@ function contrast(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 // Primary text/background and accent/on-accent pairs must be readable.
-assert.ok(contrast('#143A36', '#F2F8F6') > 7, 'light text contrast');
-assert.ok(contrast('#F2F8F6', '#0B6E63') > 4.5, 'light accent contrast');
-assert.ok(contrast('#E8F5F1', '#071E24') > 7, 'dark text contrast');
-assert.ok(contrast('#071E24', '#2DD4BF') > 4.5, 'dark accent contrast');
+assert.ok(contrast('#17324A', '#F5F9FC') > 7, 'light text contrast');
+assert.ok(contrast('#F5F9FC', '#0E7490') > 4.5, 'light accent contrast');
+assert.ok(contrast('#F1F5F9', '#1E293B') > 7, 'dark text contrast');
+assert.ok(contrast('#1E293B', '#38BDF8') > 4.5, 'dark accent contrast');
 
 // Professional map shell controls/overlays/states exist in both views.
 for (const id of ['mapOverlayDetail','mapRouteDistance','mapRoutePoints','mapFreshness','mapSource',

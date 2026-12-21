@@ -20,7 +20,7 @@ var savedAssignment=null;try{savedAssignment=JSON.parse(localStorage.getItem('da
 var assignment=(savedAssignment&&patients[savedAssignment.patient_key]&&savedAssignment.device_id===window.SingleWheelchair.DEVICE_ID)?savedAssignment:window.SingleWheelchair.createAssignment('farida',patients.farida.id,'doctor',null);
 localStorage.setItem('dashWheelchairAssignment',JSON.stringify(assignment));
 var initialConfig=window.NovaConfig?window.NovaConfig.get():{systemId:assignment.device_id,sourceMode:'simulation',backendUrl:'http://nova-pi.local:8000',liveLinkUrl:'ws://nova-pi.local:8765'};
-var ctx={role:null,patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:window.NovaConfig?window.NovaConfig.sourceLabel(initialConfig.sourceMode):'Browser simulation',connected:initialConfig.sourceMode==='simulation',motion:initialConfig.sourceMode==='simulation'?'Stationary':'Unknown — link offline',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:(new URLSearchParams(location.search).get('lang')==='bn'?'bn':localStorage.getItem('dashLang')||'en'),theme:(new URLSearchParams(location.search).get('theme')==='dark'?'dark':localStorage.getItem('dashTheme')||'light'),config:initialConfig};
+var ctx={role:null,patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:window.NovaConfig?window.NovaConfig.sourceLabel(initialConfig.sourceMode):'Browser simulation',connected:initialConfig.sourceMode==='simulation',motion:initialConfig.sourceMode==='simulation'?'Stationary':'Unknown — link offline',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:((new URLSearchParams(location.search).get('lang')==='bn'||new URLSearchParams(location.search).get('lang')==='en')?new URLSearchParams(location.search).get('lang'):(localStorage.getItem('dashLang')==='bn'?'bn':'en')),theme:((new URLSearchParams(location.search).get('theme')==='dark'||new URLSearchParams(location.search).get('theme')==='light')?new URLSearchParams(location.search).get('theme'):(localStorage.getItem('dashTheme')==='dark'?'dark':'light')),config:initialConfig};
 function profile(){return patients[ctx.patient];}
 ctx.profile=profile();
 window.dashboardContext=ctx;
@@ -32,18 +32,19 @@ function applyLangTheme(){
  document.documentElement.lang=ctx.lang==='bn'?'bn':'en';
  document.body.dataset.theme=ctx.theme;
  document.body.classList.add('theme-refresh');setTimeout(function(){document.body.classList.remove('theme-refresh')},650);
+ if(window.NovaI18n)window.NovaI18n.setLanguage(ctx.lang);
  document.querySelectorAll('[data-i18n]').forEach(function(n){n.textContent=t(n.dataset.i18n);});
  el('langToggle').textContent=ctx.lang==='bn'?'English':'বাংলা';
  el('themeToggle').textContent=ctx.theme==='dark'?t('light'):t('dark');
  var bn=ctx.lang==='bn';
  var sourceNames=bn?['ব্রাউজার সিমুলেশন','Proteus ব্রিজ','প্রকৃত হার্ডওয়্যার']:['Browser simulation','Proteus bridge','Real hardware'];
- Array.prototype.forEach.call(el('sourceSelect').options,function(o,i){o.textContent=sourceNames[i];});
- el('chatInput').placeholder=t('askPlaceholder');
+ if(el('sourceSelect'))Array.prototype.forEach.call(el('sourceSelect').options,function(o,i){o.textContent=sourceNames[i];});
+ if(el('chatInput'))el('chatInput').placeholder=t('askPlaceholder');
  el('langToggle').setAttribute('aria-label',bn?'ড্যাশবোর্ডের ভাষা ইংরেজিতে বদলান':'Switch dashboard language to Bangla');
  el('themeToggle').setAttribute('aria-label',bn?'ডার্ক বা লাইট মোড বদলান':'Switch dark or light mode');
  el('themeToggle').setAttribute('aria-pressed',ctx.theme==='dark'?'true':'false');
  document.title=t('title')+' · Group 2027.1.20';
- localStorage.setItem('dashLang',ctx.lang);localStorage.setItem('dashTheme',ctx.theme);
+ try{localStorage.setItem('dashLang',ctx.lang);localStorage.setItem('dashTheme',ctx.theme);}catch(e){}
  if(window.NovaI18n)window.NovaI18n.setLanguage(ctx.lang);
  var themeLang=ctx.theme+'/'+ctx.lang;if(themeLang!==lastThemeLang){lastThemeLang=themeLang;document.dispatchEvent(new CustomEvent('dashboard-theme',{detail:{theme:ctx.theme,lang:ctx.lang}}));}
 }
