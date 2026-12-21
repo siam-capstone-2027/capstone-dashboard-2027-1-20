@@ -40,10 +40,15 @@ assert.strictEqual(i18n.toBangla('No GPS fix received yet.'), 'এখনো স�
 assert.ok(i18n.toBangla('Use the Project/Device ID from the code and your own dedicated password. Your account role decides which sections appear.').includes('আপনি কে, তার ওপর নির্ভর করে'));
 assert.ok(!Object.values(i18n.PHRASES).some(v => /সিমুলেটেড|স্ক্রিনিং|কনফিগার|ওষুধের স্মরণ|জরুরি থামানো|ব্যাকএন্ড|ফিক্স|ভূমিকা|যত্নচক্র|উপাদান|রেজিস্ট্রি|সাইন ইন|সাইন আউট/.test(v)), 'robotic Bangla term remains');
 
-// GEC Designs Luxe Child Healthcare palette: only its five exact hex values
-// in CSS, with derived tints/shades/opacity and no hardcoded canvas colours.
+// Premium visual system: pearl/graphite neutrals, one indigo accent,
+// champagne detail and muted semantic status. No old saturated palette.
 const hexes = [...new Set((css.match(/#[0-9A-Fa-f]{6}\b/g) || []).map(x => x.toUpperCase()))].sort();
-assert.deepStrictEqual(hexes, ['#044F5F', '#78BCBA', '#DA936C', '#DFECF3', '#FCD4C0'].sort());
+assert.deepStrictEqual(hexes, [
+  '#111318', '#171923', '#1B1E25', '#20242B', '#232730', '#3F7A5E',
+  '#5147B8', '#5E6470', '#687386', '#7A6238', '#8A5A24', '#8FB8A2',
+  '#9C4444', '#A7A2E8', '#B79A63', '#B8BDC9', '#C8AE7D', '#D2B078',
+  '#D99A9A', '#F2F0EA', '#F6F4EF', '#FCFBF8'
+].sort());
 assert.ok(!/rgba?\(/.test(css), 'CSS must derive opacity from core colours');
 for (const f of ['js/app.js', 'js/simulation.js', 'js/gps-maps.js']) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
@@ -58,13 +63,19 @@ function contrast(a, b) {
   const x = lum(a), y = lum(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-// Primary text/background and accent/on-accent pairs must be readable.
-assert.ok(contrast('#044F5F', '#DFECF3') > 7, 'light text contrast');
-assert.ok(contrast('#DFECF3', '#044F5F') > 7, 'light primary button contrast');
-assert.ok(contrast('#044F5F', '#FCD4C0') > 6.5, 'peach alert/highlight text contrast');
-assert.ok(contrast('#DFECF3', '#044F5F') > 7, 'dark surface text contrast');
-assert.ok(contrast('#044F5F', '#FCD4C0') > 6.5, 'dark peach primary contrast');
-assert.ok(css.includes('color-mix(in srgb,var(--brand-deep) 64%,black)'), 'dark background is a derived deep-teal shade');
+// WCAG AA for text, muted text, primary actions and semantic status.
+assert.ok(contrast('#20242B', '#F6F4EF') > 7, 'light text contrast');
+assert.ok(contrast('#5E6470', '#FCFBF8') > 4.5, 'light muted contrast');
+assert.ok(contrast('#FCFBF8', '#5147B8') > 4.5, 'light primary contrast');
+assert.ok(contrast('#7A6238', '#FCFBF8') > 4.5, 'champagne text contrast');
+assert.ok(contrast('#3F7A5E', '#FCFBF8') > 4.5, 'light success contrast');
+assert.ok(contrast('#9C4444', '#FCFBF8') > 4.5, 'light danger contrast');
+assert.ok(contrast('#F2F0EA', '#111318') > 7, 'dark text contrast');
+assert.ok(contrast('#B8BDC9', '#1B1E25') > 4.5, 'dark muted contrast');
+assert.ok(contrast('#171923', '#A7A2E8') > 4.5, 'dark primary contrast');
+assert.ok(contrast('#C8AE7D', '#1B1E25') > 4.5, 'dark champagne contrast');
+assert.ok(css.includes('--bg:var(--graphite)'), 'dark background is rich graphite');
+assert.ok(css.includes('.card:before{content:none}'), 'coloured card stripes removed');
 
 // Professional map shell controls/overlays/states exist in both views.
 for (const id of ['mapOverlayDetail','mapRouteDistance','mapRoutePoints','mapFreshness','mapSource',
