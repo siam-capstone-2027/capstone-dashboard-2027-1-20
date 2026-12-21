@@ -27,7 +27,7 @@
   };
   function lang() { return window.dashboardContext && window.dashboardContext.lang === 'bn' ? 'bn' : 'en'; }
   function applyText() {
-    var t = TEXT[lang()];
+    var t = TEXT.en;
     el('loginKicker').textContent = t.kicker;
     el('loginTitle').textContent = t.title;
     el('loginHelp').textContent = t.help;
@@ -36,6 +36,7 @@
     el('loginBtn').textContent = t.signIn;
     el('logoutBtn').textContent = t.signOut;
     el('loginSimulatedNote').textContent = t.note;
+    if(window.NovaI18n)window.NovaI18n.apply(document.body);
   }
 
   var session = null;

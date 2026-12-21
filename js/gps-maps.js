@@ -85,10 +85,20 @@
 
   /* ---------------- browser ---------------- */
   var state = { point: null, trail: [], decision: 'SYSTEM NORMAL', motion: 'Stationary',
-                obstacle: false, view: 'google', lastEmbedAt: 0, lastEmbedPoint: null, raf: 0 };
+                obstacle: false, view: 'google', lastEmbedAt: 0, lastEmbedPoint: null, raf: 0, follow: true, mapTimer: 0, mapLoaded: false };
   function el(id) { return root.document.getElementById(id); }
   function config() { return root.NovaConfig ? root.NovaConfig.get() : {}; }
   function bn() { return root.dashboardContext && root.dashboardContext.lang === 'bn'; }
+  function routeDistanceM() {
+    var total = 0;
+    for (var i = 1; i < state.trail.length; i++) total += haversineM(state.trail[i - 1], state.trail[i]);
+    return total;
+  }
+  function distanceText(m) {
+    if (!state.trail.length) return '—';
+    return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m';
+  }
+  function setText(id, value) { var n = el(id); if (n) n.textContent = value; }
 
   function accept(raw, forceSimulated) {
     var checked = validateGps(raw);
@@ -118,20 +128,29 @@
     var p = state.point;
     var status = el('gpsStatus'); if (!status) return;
     if (!p) {
-      status.textContent = bn() ? 'GPS ফিক্স এখনো পাওয়া যায়নি।' : 'No GPS fix received yet.';
+      status.textContent = 'No GPS fix received yet.';
       el('gpsDetail').textContent = error
         ? 'Last GPS packet rejected: ' + error.replace(/_/g, ' ') + '.'
         : 'Hardware GPS appears here only after a valid fix packet. Nothing is guessed.';
       ['gpsCoords','gpsSpeed','gpsHeading','gpsAccuracy','gpsSatellites','gpsUpdated'].forEach(function (id) { el(id).textContent = '—'; });
       el('gpsOpenMaps').hidden = true;
       if (el('overviewGps')) el('overviewGps').textContent = 'No GPS fix received yet.';
+      setText('mapOverlayTitle', 'Live position');
+      setText('mapOverlayDetail', 'No GPS fix received yet.');
+      setText('movementOverlayDetail', 'No GPS fix received yet.');
+      setText('mapRouteDistance', '—'); setText('movementRouteDistance', '—');
+      setText('mapRoutePoints', '0'); setText('mapFreshness', '—'); setText('mapSource', '—');
+      setText('movementSafety', state.decision); setText('movementSpeed', '—'); setText('movementHeading', '—');
+      if (el('googleMapEmpty')) el('googleMapEmpty').hidden = false;
+      if (el('googleMapFrame')) el('googleMapFrame').hidden = true;
+      if (el('mapLoading')) el('mapLoading').hidden = true;
+      if (el('mapError')) el('mapError').hidden = true;
       return;
     }
     var age = Math.max(0, (Date.now() - Date.parse(p.timestamp)) / 1000);
     var staleAfter = (config().gps && config().gps.staleAfterSeconds) || 30;
     var stale = age > staleAfter;
-    status.textContent = (p.simulated ? (bn() ? 'সিমুলেটেড GPS রুট' : 'Simulated GPS route')
-      : (bn() ? 'GPS ফিক্স পাওয়া গেছে' : 'GPS fix received')) + (stale ? ' · Stale' : ' · Live');
+    status.textContent = (p.simulated ? 'Simulated GPS route' : 'GPS fix received') + (stale ? ' · Stale' : ' · Live');
     status.className = 'gps-status ' + (stale ? 'stale' : 'live');
     el('gpsDetail').textContent = p.simulated
       ? 'Simulated position for testing. Not the real wheelchair location.'
@@ -141,12 +160,27 @@
     el('gpsHeading').textContent = fmt(p.heading_deg, 0, '°');
     el('gpsAccuracy').textContent = p.accuracy_m == null ? '—' : '±' + fmt(p.accuracy_m, 0, ' m');
     el('gpsSatellites').textContent = p.satellites == null ? '—' : String(p.satellites);
-    el('gpsUpdated').textContent = new Date(p.timestamp).toLocaleTimeString() + ' (' + age.toFixed(0) + ' s ago)';
+    el('gpsUpdated').textContent = new Date(p.timestamp).toLocaleTimeString() + ' (' + (age < 1.5 ? 'just now' : age.toFixed(0) + ' seconds ago') + ')';
     if (el('overviewGps')) el('overviewGps').textContent =
       (p.simulated ? 'Simulated route · ' : 'GPS · ') + p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) +
       (p.speed_mps == null ? '' : ' · ' + (p.speed_mps * 3.6).toFixed(1) + ' km/h') + (stale ? ' · Stale' : '');
     var open = el('gpsOpenMaps');
     open.href = googleOpenUrl(p); open.hidden = false;
+    var detail = p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) +
+      (p.speed_mps == null ? '' : ' · ' + (p.speed_mps * 3.6).toFixed(1) + ' km/h') +
+      (p.heading_deg == null ? '' : ' · ' + p.heading_deg.toFixed(0) + '°') +
+      (stale ? ' · Stale' : ' · Live');
+    setText('mapOverlayTitle', p.simulated ? 'Simulated route' : 'Live position');
+    setText('mapOverlayDetail', detail);
+    setText('movementOverlayDetail', detail);
+    setText('mapRouteDistance', distanceText(routeDistanceM()));
+    setText('movementRouteDistance', distanceText(routeDistanceM()));
+    setText('mapRoutePoints', String(state.trail.length));
+    setText('mapFreshness', age < 1.5 ? 'just now' : age.toFixed(0) + ' seconds ago');
+    setText('mapSource', p.simulated ? 'Simulated route' : 'Hardware GPS');
+    setText('movementSafety', state.decision);
+    setText('movementSpeed', fmt(p.speed_mps == null ? null : p.speed_mps * 3.6, 1, ' km/h'));
+    setText('movementHeading', fmt(p.heading_deg, 0, '°'));
   }
   function maybeEmbed(force) {
     var frame = el('googleMapFrame'); if (!frame || !state.point) return;
@@ -155,8 +189,16 @@
     var now = Date.now();
     var moved = state.lastEmbedPoint ? haversineM(state.lastEmbedPoint, state.point) : Infinity;
     if (!force && now - state.lastEmbedAt < (maps.embedMinIntervalMs || 4000) && moved < (maps.embedMinMoveM || 15)) return;
+    if (!force && !state.follow) return;
     if (!force && state.lastEmbedPoint && moved < 2) return;
-    state.lastEmbedAt = now; state.lastEmbedPoint = state.point;
+    state.lastEmbedAt = now; state.lastEmbedPoint = state.point; state.mapLoaded = false;
+    if (el('mapLoading')) el('mapLoading').hidden = false;
+    if (el('mapError')) el('mapError').hidden = true;
+    clearTimeout(state.mapTimer);
+    state.mapTimer = setTimeout(function () {
+      if (!state.mapLoaded && el('mapLoading')) el('mapLoading').hidden = true;
+      if (!state.mapLoaded && el('mapError')) el('mapError').hidden = false;
+    }, 12000);
     frame.src = googleEmbedUrl(state.point, cfg);
     el('googleMapEmpty').hidden = true; frame.hidden = false;
   }
@@ -164,12 +206,14 @@
     var canvas = el('movementCanvas'); if (!canvas) return;
     var ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
     var styles = getComputedStyle(root.document.body);
-    var ink = styles.getPropertyValue('--text') || '#17324f';
-    var muted = styles.getPropertyValue('--muted') || '#5b6b7a';
-    var line = styles.getPropertyValue('--line') || '#d7e1e3';
-    var accent = styles.getPropertyValue('--accent') || '#0f6b5c';
+    var ink = styles.getPropertyValue('--text').trim();
+    var muted = styles.getPropertyValue('--muted').trim();
+    var line = styles.getPropertyValue('--line').trim();
+    var accent = styles.getPropertyValue('--accent').trim();
+    var surface = styles.getPropertyValue('--surface').trim();
+    var loc = function (x) { return root.NovaI18n ? root.NovaI18n.localize(x) : x; };
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = styles.getPropertyValue('--surface-2') || '#eef4f4'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = styles.getPropertyValue('--canvas-bg').trim(); ctx.fillRect(0, 0, w, h);
     var trail = state.trail;
     // Project trail to metres around its centroid, fit with padding.
     var pts = trail.map(function (p) {
@@ -185,21 +229,30 @@
     ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted; ctx.font = '11px system-ui';
     for (var gx = cx % (gridM * scale); gx < w; gx += gridM * scale) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
     for (var gy = cy % (gridM * scale); gy < h; gy += gridM * scale) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
-    ctx.fillText(gridM + ' m grid', 12, h - 12);
+    ctx.fillText(loc(gridM + ' m grid'), 12, h - 84);
     // North arrow
     ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(w - 28, 16); ctx.lineTo(w - 21, 36); ctx.lineTo(w - 35, 36); ctx.closePath(); ctx.fill();
-    ctx.font = 'bold 12px system-ui'; ctx.fillText('N', w - 33, 52);
+    ctx.font = 'bold 12px system-ui'; ctx.fillText(loc('N'), w - 33, 52);
+    // Precise scale bar: choose a round metre length near 120 px.
+    var scaleChoices = [1,2,5,10,20,25,50,100,200,500];
+    var barM = scaleChoices[0];
+    scaleChoices.forEach(function(m){ if (Math.abs(m*scale-120) < Math.abs(barM*scale-120)) barM=m; });
+    var barW = Math.max(24, Math.min(220, barM*scale));
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(w-barW-18,h-84); ctx.lineTo(w-18,h-84); ctx.stroke();
+    ctx.fillStyle = ink; ctx.font = 'bold 11px system-ui'; ctx.textAlign='right';
+    ctx.fillText(loc(barM + ' m'), w-18, h-92); ctx.textAlign='left';
     if (!pts.length) {
       ctx.fillStyle = muted; ctx.font = '15px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText('Waiting for a valid GPS fix…', cx, cy); ctx.textAlign = 'left';
+      ctx.fillText(loc('Waiting for a valid GPS fix…'), cx, cy); ctx.textAlign = 'left';
       return;
     }
     function xy(pt) { return [cx + pt.x * scale, cy - pt.y * scale]; }
     // Accuracy circle
     var cur = pts[pts.length - 1], curXY = xy(cur);
     if (cur.p.accuracy_m) {
-      ctx.fillStyle = 'rgba(15,107,92,.12)'; ctx.beginPath();
-      ctx.arc(curXY[0], curXY[1], Math.max(6, cur.p.accuracy_m * scale), 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.globalAlpha = .14; ctx.fillStyle = accent; ctx.beginPath();
+      ctx.arc(curXY[0], curXY[1], Math.max(6, cur.p.accuracy_m * scale), 0, Math.PI * 2); ctx.fill(); ctx.restore(); ctx.strokeStyle = accent; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(curXY[0], curXY[1], Math.max(6, cur.p.accuracy_m * scale), 0, Math.PI * 2); ctx.stroke();
     }
     // Trail
     ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath();
@@ -207,24 +260,24 @@
     ctx.stroke();
     // Start
     var startXY = xy(pts[0]);
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+    ctx.fillStyle = surface; ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(startXY[0], startXY[1], 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = ink; ctx.font = 'bold 11px system-ui'; ctx.fillText('START', startXY[0] + 9, startXY[1] + 4);
+    ctx.fillStyle = ink; ctx.font = 'bold 11px system-ui'; ctx.fillText(loc('START'), startXY[0] + 9, startXY[1] + 4);
     // Wheelchair marker with heading wedge
     var heading = (cur.p.heading_deg || 0) * Math.PI / 180;
     ctx.save(); ctx.translate(curXY[0], curXY[1]); ctx.rotate(heading);
-    ctx.fillStyle = state.obstacle || state.decision !== 'SYSTEM NORMAL' ? 'rgba(156,43,43,.16)' : 'rgba(15,107,92,.16)';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 52, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#17324f'; ctx.beginPath(); ctx.roundRect(-13, -17, 26, 34, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-8, -11, 16, 22, 5); ctx.fill();
+    ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 52, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.roundRect(-13, -17, 26, 34, 7); ctx.fill();
+    ctx.fillStyle = surface; ctx.beginPath(); ctx.roundRect(-8, -11, 16, 22, 5); ctx.fill();
     ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(6, -4); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill();
     ctx.restore();
     ctx.fillStyle = ink; ctx.font = 'bold 12px system-ui';
-    ctx.fillText(state.motion, 12, 22);
-    ctx.fillStyle = state.decision === 'SYSTEM NORMAL' ? accent : '#9c2b2b';
-    ctx.fillText(state.decision, 12, 40);
+    ctx.fillText(loc(state.motion), 12, 96);
+    ctx.fillStyle = state.decision === 'SYSTEM NORMAL' ? accent : ink;
+    ctx.fillText(loc(state.decision), 12, 114);
     ctx.fillStyle = muted; ctx.font = '11px system-ui';
-    ctx.fillText('Trail ' + trail.length + ' points · ' + (cur.p.simulated ? 'simulated' : 'hardware'), 12, 58);
+    ctx.fillText(loc('Trail ' + trail.length + ' points · ' + distanceText(routeDistanceM()) + ' · ' + (cur.p.simulated ? 'simulated' : 'hardware')), 12, 132);
   }
   function setMapView(view) {
     state.view = view === 'movement' ? 'movement' : 'google';
@@ -254,6 +307,34 @@
       root.document.querySelectorAll('[data-map-tab]').forEach(function (tab) {
         tab.addEventListener('click', function () { setMapView(tab.getAttribute('data-map-tab')); });
       });
+      var frame = el('googleMapFrame');
+      if (frame) frame.addEventListener('load', function () {
+        state.mapLoaded = true; clearTimeout(state.mapTimer);
+        if (el('mapLoading')) el('mapLoading').hidden = true;
+        if (el('mapError')) el('mapError').hidden = true;
+      });
+      if (el('mapFollowBtn')) el('mapFollowBtn').addEventListener('click', function () {
+        state.follow = !state.follow;
+        this.setAttribute('aria-pressed', state.follow ? 'true' : 'false');
+        if (state.follow) maybeEmbed(true);
+      });
+      if (el('mapRecenterBtn')) el('mapRecenterBtn').addEventListener('click', function () {
+        if (state.view === 'google') maybeEmbed(true); else drawMovement();
+      });
+      if (el('mapCopyBtn')) el('mapCopyBtn').addEventListener('click', function () {
+        if (!state.point) return;
+        var text = state.point.lat.toFixed(6) + ', ' + state.point.lon.toFixed(6);
+        var done = function () { setText('mapCopyBtn', 'Copied'); setTimeout(function(){ setText('mapCopyBtn','Copy coordinates'); }, 1600); };
+        if (root.navigator && root.navigator.clipboard) root.navigator.clipboard.writeText(text).then(done).catch(done);
+        else done();
+      });
+      if (el('movementFitBtn')) el('movementFitBtn').addEventListener('click', drawMovement);
+      if (el('movementClearBtn')) el('movementClearBtn').addEventListener('click', function () {
+        state.trail = state.point ? [state.point] : [];
+        renderStatus(); drawMovement();
+      });
+      root.document.addEventListener('dashboard-theme', function () { scheduleRender(); });
+      root.document.addEventListener('nova-language', function () { renderStatus(); drawMovement(); });
       root.document.addEventListener('simulation-state', function (e) {
         state.decision = e.detail.decision; state.motion = e.detail.motion;
         state.obstacle = !!(e.detail.flags && e.detail.flags.obstacle);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Smart Wheelchair · Group 2027.1.20</title>
 <meta name="description" content="AIUB capstone Group 2027.1.20 Smart Wheelchair dashboard with NOVA companion. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261221c">
+<link rel="stylesheet" href="css/styles.css?v=20261221d">
 </head>
 <body data-auth-state="locked">
 <a class="skip-link" href="#mainContent">Skip to dashboard</a>
@@ -54,7 +54,7 @@
   <section class="view-panel" data-view-panel="overview" id="overview" aria-label="Overview">
     <section class="patient-strip" aria-label="Assigned patient and current state">
       <div class="patient-identity">
-        <p class="section-kicker" data-i18n="patient">Assigned patient</p>
+        <p class="section-kicker">Assigned patient</p>
         <h2 id="assignedPatient">Farida Begum</h2>
         <p id="wheelchairBinding" class="muted">Wheelchair WC-2027.1.20-001 · One active patient</p>
         <p id="patientNote" class="muted"></p>
@@ -121,9 +121,11 @@
 
   <section class="view-panel" data-view-panel="maps" aria-label="Maps" hidden>
     <article class="panel maps-panel" id="mapsPanel">
-      <div class="panel-head"><div><p class="section-kicker">GPS location</p><h2>Wheelchair Maps</h2></div><span id="gpsStatus" class="gps-status stale">No GPS fix received yet.</span></div>
-      <p id="gpsDetail" class="muted">Hardware GPS appears here only after a valid fix packet. Nothing is guessed.</p>
-      <dl class="gps-grid">
+      <div class="panel-head map-panel-head">
+        <div><p class="section-kicker">GPS location</p><h2>Wheelchair Maps</h2><p id="gpsDetail" class="muted">Hardware GPS appears here only after a valid fix packet. Nothing is guessed.</p></div>
+        <span id="gpsStatus" class="gps-status stale">No GPS fix received yet.</span>
+      </div>
+      <dl class="gps-grid" aria-label="GPS details">
         <div><dt>Coordinates</dt><dd id="gpsCoords">—</dd></div>
         <div><dt>Speed</dt><dd id="gpsSpeed">—</dd></div>
         <div><dt>Heading</dt><dd id="gpsHeading">—</dd></div>
@@ -131,24 +133,64 @@
         <div><dt>Satellites</dt><dd id="gpsSatellites">—</dd></div>
         <div><dt>Updated</dt><dd id="gpsUpdated">—</dd></div>
       </dl>
-      <div class="map-tabs" role="tablist" aria-label="Map views">
-        <button type="button" role="tab" data-map-tab="google" class="active" aria-selected="true">Google Maps</button>
-        <button type="button" role="tab" data-map-tab="movement" aria-selected="false">Wheelchair movement</button>
-        <a id="gpsOpenMaps" class="map-open-link" href="#" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+      <div class="map-toolbar">
+        <div class="map-tabs" role="tablist" aria-label="Map views">
+          <button type="button" role="tab" data-map-tab="google" class="active" aria-selected="true">Google Maps</button>
+          <button type="button" role="tab" data-map-tab="movement" aria-selected="false">Wheelchair movement</button>
+        </div>
+        <div class="map-actions">
+          <button id="mapFollowBtn" type="button" class="secondary-btn" aria-pressed="true">Follow wheelchair</button>
+          <button id="mapRecenterBtn" type="button" class="secondary-btn">Recenter</button>
+          <button id="mapCopyBtn" type="button" class="secondary-btn">Copy coordinates</button>
+          <a id="gpsOpenMaps" class="map-open-link" href="#" target="_blank" rel="noopener" hidden>Open in Google Maps</a>
+        </div>
       </div>
       <div id="googleMapView" class="map-view">
-        <p id="googleMapEmpty" class="map-empty">Waiting for a valid GPS fix. The map loads only with a real or clearly simulated position.</p>
-        <iframe id="googleMapFrame" title="Google Maps wheelchair location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen hidden></iframe>
+        <div class="map-shell google-map-shell">
+          <p id="googleMapEmpty" class="map-empty">Waiting for a valid GPS fix. The map loads only with a real or clearly simulated position.</p>
+          <iframe id="googleMapFrame" title="Google Maps wheelchair location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen hidden></iframe>
+          <div class="map-overlay map-overlay-top" aria-live="polite">
+            <span class="map-live-dot" aria-hidden="true"></span>
+            <span><strong id="mapOverlayTitle">Live position</strong><small id="mapOverlayDetail">No GPS fix received yet.</small></span>
+          </div>
+          <div id="mapLoading" class="map-loading" hidden><span class="map-spinner" aria-hidden="true"></span><span>Loading Google Maps</span></div>
+          <div id="mapError" class="map-error" hidden><strong>Map could not load</strong><span>Check internet connection. Movement view still works from received GPS points.</span></div>
+          <div class="map-overlay map-overlay-bottom">
+            <span><small>Route distance</small><strong id="mapRouteDistance">—</strong></span>
+            <span><small>Route points</small><strong id="mapRoutePoints">0</strong></span>
+            <span><small>Freshness</small><strong id="mapFreshness">—</strong></span>
+            <span><small>Position source</small><strong id="mapSource">—</strong></span>
+          </div>
+        </div>
         <p class="muted small">Google Maps view. Marker follows the latest accepted GPS point. Map reloads are throttled to keep the dashboard fast.</p>
       </div>
       <div id="movementMapView" class="map-view" hidden>
-        <canvas id="movementCanvas" width="900" height="460" aria-label="Top-down wheelchair movement trail"></canvas>
-        <ul class="map-legend">
-          <li><span class="legend-dot start"></span>Start</li>
-          <li><span class="legend-dot current"></span>Wheelchair and heading</li>
-          <li><span class="legend-line"></span>Movement trail</li>
-          <li><span class="legend-circle"></span>GPS accuracy</li>
-        </ul>
+        <div class="map-shell movement-map-shell">
+          <canvas id="movementCanvas" width="1000" height="520" aria-label="Top-down wheelchair movement trail"></canvas>
+          <div class="map-overlay map-overlay-top" aria-live="polite">
+            <span class="map-live-dot" aria-hidden="true"></span>
+            <span><strong>Wheelchair movement</strong><small id="movementOverlayDetail">No GPS fix received yet.</small></span>
+          </div>
+          <div class="map-overlay map-overlay-bottom">
+            <span><small>Safety state</small><strong id="movementSafety">SYSTEM NORMAL</strong></span>
+            <span><small>Route distance</small><strong id="movementRouteDistance">—</strong></span>
+            <span><small>Speed</small><strong id="movementSpeed">—</strong></span>
+            <span><small>Heading</small><strong id="movementHeading">—</strong></span>
+          </div>
+        </div>
+        <div class="map-legend-row">
+          <ul class="map-legend">
+            <li><span class="legend-dot start"></span>Start position</li>
+            <li><span class="legend-dot current"></span>Current position</li>
+            <li><span class="legend-line"></span>Movement trail</li>
+            <li><span class="legend-circle"></span>Accuracy area</li>
+            <li><span class="legend-north">N</span>North</li>
+          </ul>
+          <div class="map-actions">
+            <button id="movementFitBtn" type="button" class="secondary-btn">Fit trail</button>
+            <button id="movementClearBtn" type="button" class="secondary-btn">Clear trail</button>
+          </div>
+        </div>
         <p class="muted small">Top-down movement view with trail, heading, speed state, obstacle or safety state, scale grid and north direction.</p>
       </div>
     </article>
@@ -224,7 +266,7 @@
       <details id="advancedConnection" class="assignment-setup"><summary>Advanced connection override</summary>
         <p class="muted small">Admin and doctor troubleshooting only. Overrides apply to this browser session and do not change saved configuration.</p>
         <div class="form-grid">
-          <label><span data-i18n="source">Data source</span><select id="sourceSelect" aria-label="Data source"><option>Browser simulation</option><option>Proteus bridge</option><option>Real hardware</option></select></label>
+          <label><span data-i18n="source">Data source</span><select id="sourceSelect" aria-label="Data source"><option value="Browser simulation">Browser simulation</option><option value="Proteus bridge">Proteus bridge</option><option value="Real hardware">Real hardware</option></select></label>
           <label><span>Backend URL</span><input id="backendUrl" type="url" value="http://nova-pi.local:8000" aria-label="Backend URL"></label>
           <label><span>Live Link URL</span><input id="bridgeUrl" type="url" value="ws://nova-pi.local:8765" aria-label="Live Link WebSocket URL"></label>
           <label><span>Raspberry Pi host</span><input id="piHost" type="text" value="nova-pi.local" aria-label="Raspberry Pi host"></label>
@@ -246,16 +288,16 @@
       <strong>Pi:</strong> <code>PI-WC-2027.1.20-001</code> · <strong>ESP32:</strong> <code>ESP32-WC-2027.1.20-001</code> · <strong>Mega:</strong> <code>MEGA-WC-2027.1.20-001</code></p>
       <p id="registryAccess" class="muted" aria-live="polite">Sign in as admin to enroll or change registry records.</p>
       <details class="assignment-setup"><summary>1. Enroll wheelchair system</summary>
-        <div class="bridge-row"><input id="regSystemId" value="WC-2027.1.20-001" aria-label="System ID"><input id="regSystemName" value="Smart Wheelchair Group 2027.1.20" aria-label="System name"><select id="regSystemStatus" aria-label="System status"><option>active</option><option>maintenance</option><option>inactive</option><option>retired</option></select><input id="regSystemPatient" placeholder="Assigned patient ID optional" aria-label="Assigned patient ID"><input id="regSystemNotes" placeholder="Notes" aria-label="System notes"><button id="enrollSystem" type="button">Enroll system</button><button id="loadRegistry" type="button">Load registry</button></div>
+        <div class="bridge-row"><input id="regSystemId" value="WC-2027.1.20-001" aria-label="System ID"><input id="regSystemName" value="Smart Wheelchair Group 2027.1.20" aria-label="System name"><select id="regSystemStatus" aria-label="System status"><option value="active">active</option><option value="maintenance">maintenance</option><option value="inactive">inactive</option><option value="retired">retired</option></select><input id="regSystemPatient" placeholder="Assigned patient ID optional" aria-label="Assigned patient ID"><input id="regSystemNotes" placeholder="Notes" aria-label="System notes"><button id="enrollSystem" type="button">Enroll system</button><button id="loadRegistry" type="button">Load registry</button></div>
       </details>
       <details class="assignment-setup"><summary>2. Enroll Pi, ESP32 or Mega component</summary>
-        <div class="bridge-row"><input id="regComponentSystem" value="WC-2027.1.20-001" aria-label="Component system ID"><select id="regComponentType" aria-label="Component type"><option value="raspberry_pi">Raspberry Pi</option><option value="esp32">ESP32</option><option value="arduino_mega">Arduino Mega</option></select><input id="regComponentId" value="PI-WC-2027.1.20-001" aria-label="Component ID"><input id="regComponentSerial" placeholder="Serial number" aria-label="Serial number"><input id="regComponentModel" placeholder="Model" aria-label="Model"><input id="regComponentFirmware" placeholder="Firmware version" aria-label="Firmware version"><select id="regComponentStatus" aria-label="Component status"><option>active</option><option>maintenance</option><option>inactive</option><option>fault</option><option>retired</option></select><input id="regComponentPatient" placeholder="Patient ID optional" aria-label="Component patient ID"></div>
+        <div class="bridge-row"><input id="regComponentSystem" value="WC-2027.1.20-001" aria-label="Component system ID"><select id="regComponentType" aria-label="Component type"><option value="raspberry_pi">Raspberry Pi</option><option value="esp32">ESP32</option><option value="arduino_mega">Arduino Mega</option></select><input id="regComponentId" value="PI-WC-2027.1.20-001" aria-label="Component ID"><input id="regComponentSerial" placeholder="Serial number" aria-label="Serial number"><input id="regComponentModel" placeholder="Model" aria-label="Model"><input id="regComponentFirmware" placeholder="Firmware version" aria-label="Firmware version"><select id="regComponentStatus" aria-label="Component status"><option value="active">active</option><option value="maintenance">maintenance</option><option value="inactive">inactive</option><option value="fault">fault</option><option value="retired">retired</option></select><input id="regComponentPatient" placeholder="Patient ID optional" aria-label="Component patient ID"></div>
         <div class="bridge-row"><input id="regDeviceUsername" placeholder="Device account username optional" autocomplete="off" aria-label="Device account username"><input id="regDevicePassword" type="password" placeholder="Device account password optional" autocomplete="new-password" aria-label="Device account password"><button id="enrollComponent" type="button">Enroll component</button></div>
       </details>
       <details class="assignment-setup"><summary>3. Enroll patient and care circle</summary>
         <p class="muted small">Patient, doctor, caregiver, relatives and all login accounts are created together. If any record fails, nothing is saved.</p>
         <div class="bridge-row"><input id="careSystemId" value="WC-2027.1.20-001" aria-label="Care circle system ID"><label><input id="careAssign" type="checkbox" checked> Assign patient to this wheelchair</label></div>
-        <h3>Patient</h3><div class="bridge-row"><input id="carePatientName" placeholder="Patient name" aria-label="Patient name"><input id="carePatientId" placeholder="Patient ID optional" aria-label="Patient ID"><input id="carePatientAge" type="number" min="0" max="130" placeholder="Age" aria-label="Patient age"><select id="carePatientSex" aria-label="Patient sex"><option>Female</option><option>Male</option><option>Other</option></select><input id="carePatientBlood" placeholder="Blood group" aria-label="Blood group"><input id="carePatientDistrict" placeholder="District" aria-label="Patient district"><input id="carePatientConditions" placeholder="Conditions comma separated" aria-label="Conditions"><input id="carePatientAllergies" placeholder="Allergies comma separated" aria-label="Allergies"><input id="carePatientUsername" placeholder="Patient username" autocomplete="off" aria-label="Patient username"><input id="carePatientPassword" type="password" placeholder="Patient password" autocomplete="new-password" aria-label="Patient password"></div>
+        <h3>Patient</h3><div class="bridge-row"><input id="carePatientName" placeholder="Patient name" aria-label="Patient name"><input id="carePatientId" placeholder="Patient ID optional" aria-label="Patient ID"><input id="carePatientAge" type="number" min="0" max="130" placeholder="Age" aria-label="Patient age"><select id="carePatientSex" aria-label="Patient sex"><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select><input id="carePatientBlood" placeholder="Blood group" aria-label="Blood group"><input id="carePatientDistrict" placeholder="District" aria-label="Patient district"><input id="carePatientConditions" placeholder="Conditions comma separated" aria-label="Conditions"><input id="carePatientAllergies" placeholder="Allergies comma separated" aria-label="Allergies"><input id="carePatientUsername" placeholder="Patient username" autocomplete="off" aria-label="Patient username"><input id="carePatientPassword" type="password" placeholder="Patient password" autocomplete="new-password" aria-label="Patient password"></div>
         <h3>Doctor</h3><div class="bridge-row"><input id="careDoctorName" placeholder="Doctor name" aria-label="Doctor name"><input id="careDoctorSpecialty" placeholder="Specialty" aria-label="Doctor specialty"><input id="careDoctorHospital" placeholder="Hospital" aria-label="Doctor hospital"><input id="careDoctorDistrict" placeholder="District" aria-label="Doctor district"><input id="careDoctorUsername" placeholder="Doctor username" autocomplete="off" aria-label="Doctor username"><input id="careDoctorPassword" type="password" placeholder="Doctor password" autocomplete="new-password" aria-label="Doctor password"></div>
         <h3>Caregiver</h3><div class="bridge-row"><input id="careCaregiverName" placeholder="Caregiver name" aria-label="Caregiver name"><input id="careCaregiverDistrict" placeholder="District" aria-label="Caregiver district"><input id="careCaregiverTraining" placeholder="Training level" aria-label="Caregiver training"><input id="careCaregiverUsername" placeholder="Caregiver username" autocomplete="off" aria-label="Caregiver username"><input id="careCaregiverPassword" type="password" placeholder="Caregiver password" autocomplete="new-password" aria-label="Caregiver password"></div>
         <h3>Relative 1</h3><div class="bridge-row"><input id="careRelativeName" placeholder="Relative name" aria-label="Relative name"><input id="careRelativeRelationship" placeholder="Relationship" aria-label="Relative relationship"><input id="careRelativeUsername" placeholder="Relative username" autocomplete="off" aria-label="Relative username"><input id="careRelativePassword" type="password" placeholder="Relative password" autocomplete="new-password" aria-label="Relative password"></div>
@@ -308,21 +350,22 @@
 <button id="floatingAi" hidden class="floating-ai" type="button" aria-label="Open NOVA AI chatbot" aria-expanded="false" aria-controls="chatColumn"><span class="floating-ai-mark" aria-hidden="true">N</span><span>NOVA</span></button>
 <footer id="dashboardFooter" hidden><p>Group 2027.1.20 · Simulated data demo · Screening only, not diagnosis</p></footer>
 
-<script src="js/config.js?v=20261221c"></script>
+<script src="js/i18n.js?v=20261221d"></script>
+<script src="js/config.js?v=20261221d"></script>
 <script src="js/phrases.js?v=20261220i"></script>
 <script src="js/companion.js?v=20261220i"></script>
 <script src="js/hybrid.js?v=20261221a"></script>
-<script src="js/gps-maps.js?v=20261221b"></script>
-<script src="js/app.js?v=20261220k"></script>
-<script src="js/simulation.js?v=20261220i"></script>
+<script src="js/gps-maps.js?v=20261221d"></script>
+<script src="js/app.js?v=20261221d"></script>
+<script src="js/simulation.js?v=20261221d"></script>
 <script src="js/live-link.js?v=20261220l"></script>
 <script src="js/single-wheelchair.js?v=20261220m"></script>
 <script src="js/role-access.js?v=20261221c"></script>
-<script src="js/access.js?v=20261221c"></script>
-<script src="js/views.js?v=20261221c"></script>
+<script src="js/access.js?v=20261221d"></script>
+<script src="js/views.js?v=20261221d"></script>
 <script src="js/state-sync.js?v=20261220i"></script>
 <script src="js/prescription.js?v=20261221a"></script>
-<script src="js/auth.js?v=20261221c"></script>
+<script src="js/auth.js?v=20261221d"></script>
 <script src="js/registry.js?v=20261221a"></script>
 </body>
 </html>

@@ -29,18 +29,18 @@ function publish(){
 }
 function draw(){
  var w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h);
- var styles=getComputedStyle(document.body);ctx.fillStyle=styles.getPropertyValue('--surface-2')||'#eef4f4';ctx.fillRect(0,0,w,h);
- ctx.strokeStyle=styles.getPropertyValue('--line')||'#d7e1e3';for(var x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ var styles=getComputedStyle(document.body);ctx.fillStyle=styles.getPropertyValue('--canvas-bg').trim();ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle=styles.getPropertyValue('--line').trim();for(var x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
  for(var y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- ctx.fillStyle=styles.getPropertyValue('--accent-soft')||'#e2f0ed';ctx.fillRect(520,35,105,90);ctx.strokeRect(520,35,105,90);ctx.fillStyle=styles.getPropertyValue('--accent')||'#0b6e63';ctx.font='bold 15px system-ui';ctx.fillText('SAFE SPACE',535,62);
- if(state.obstacle){ctx.fillStyle='#f6c453';ctx.fillRect(330,85,45,130);ctx.fillStyle='#5c4300';ctx.fillText('OBSTACLE',318,75)}
+ ctx.fillStyle=styles.getPropertyValue('--accent-soft').trim();ctx.fillRect(520,35,105,90);ctx.strokeRect(520,35,105,90);ctx.fillStyle=styles.getPropertyValue('--accent').trim();ctx.font='bold 15px system-ui';ctx.fillText(window.NovaI18n?window.NovaI18n.localize('SAFE SPACE'):'SAFE SPACE',535,62);
+ if(state.obstacle){ctx.fillStyle=styles.getPropertyValue('--warn-soft').trim();ctx.fillRect(330,85,45,130);ctx.strokeStyle=styles.getPropertyValue('--accent').trim();ctx.strokeRect(330,85,45,130);ctx.fillStyle=styles.getPropertyValue('--text').trim();ctx.fillText(window.NovaI18n?window.NovaI18n.localize('OBSTACLE'):'OBSTACLE',318,75)}
  ctx.save();ctx.translate(chair.x,chair.y);ctx.rotate(chair.heading*Math.PI/180);
- ctx.fillStyle='rgba(15,107,92,.18)';ctx.beginPath();ctx.moveTo(24,0);ctx.arc(24,0,105,-.38,.38);ctx.closePath();ctx.fill();
- ctx.fillStyle='#17324f';ctx.beginPath();ctx.roundRect(-30,-25,60,50,15);ctx.fill();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(-18,-16,36,32,10);ctx.fill();
- ctx.fillStyle='#0f6b5c';ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=styles.getPropertyValue('--accent').trim();ctx.beginPath();ctx.moveTo(24,0);ctx.arc(24,0,105,-.38,.38);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.fillStyle=styles.getPropertyValue('--text').trim();ctx.beginPath();ctx.roundRect(-30,-25,60,50,15);ctx.fill();
+ ctx.fillStyle=styles.getPropertyValue('--surface').trim();ctx.beginPath();ctx.roundRect(-18,-16,36,32,10);ctx.fill();
+ ctx.fillStyle=styles.getPropertyValue('--accent').trim();ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
  ctx.restore();
- ctx.fillStyle=decision()[0]==='SYSTEM NORMAL'?'#14743c':'#9c2b2b';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(decision()[0],chair.x,chair.y-42);ctx.textAlign='left';
+ ctx.fillStyle=decision()[0]==='SYSTEM NORMAL'?styles.getPropertyValue('--accent').trim():styles.getPropertyValue('--text').trim();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(window.NovaI18n?window.NovaI18n.localize(decision()[0]):decision()[0],chair.x,chair.y-42);ctx.textAlign='left';
 }
 function setVitals(hr,spo2,temp,battery){
  el('hrRange').value=hr;el('spo2Range').value=spo2;el('tempRange').value=temp;if(battery!=null)el('batteryRange').value=battery;
@@ -71,7 +71,7 @@ el('simRight').addEventListener('click',function(){window.__lastMotion='Turning 
 el('simReset').addEventListener('click',function(){window.__lastMotion='Stationary';chair={x:90,y:150,heading:0,pulses:0};state.estop=false;preset('reset');preset('normal')});
 ['hrRange','spo2Range','tempRange','batteryRange'].forEach(function(id){el(id).addEventListener('input',function(){publish()})});
 window.runSimulationPreset=preset;
-window.refreshSimulation=publish;
+window.refreshSimulation=publish;document.addEventListener('dashboard-theme',draw);document.addEventListener('nova-language',function(){publish();});
 window.simulationFlags=function(){return Object.assign({},state);};
 publish();
 })();

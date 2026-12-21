@@ -65,7 +65,7 @@
   function applyLanguage() {
     var lang = window.dashboardContext && window.dashboardContext.lang === 'bn' ? 'bn' : 'en';
     document.querySelectorAll('[data-view-tab]').forEach(function (tab) {
-      tab.textContent = LABELS[lang][tab.getAttribute('data-view-tab')];
+      tab.textContent = LABELS.en[tab.getAttribute('data-view-tab')]; if(window.NovaI18n)window.NovaI18n.apply(tab);
     });
   }
   function fromHash() {

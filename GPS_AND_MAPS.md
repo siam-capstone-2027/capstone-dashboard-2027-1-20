@@ -77,3 +77,14 @@ Validation rejects missing coordinates, out-of-range latitude or longitude, 0,0,
 - Live Link is the primary path with sequence numbers, CRC, snapshot, replay, heartbeat, stale detection, RTT and delay display.
 - Backend GPS polling is only a 3 second fallback for signed-in users.
 - Physical network delay is never zero. The dashboard displays measured delay and RTT.
+
+## Dashboard language and theme
+
+- Bangla/English switching translates visible system text, labels, buttons,
+  placeholders, accessible labels, dynamic status, names and medicine names
+  immediately. Exact IDs, URLs and filenames stay unchanged.
+- Light theme core colours: `#0B6E63`, `#F2F8F6`, `#143A36`.
+- Dark theme core colours: `#2DD4BF`, `#071E24`, `#E8F5F1`.
+- Dashboard colours are only these three per mode or tints, shades and
+  opacity derived from them. Google map tiles are external imagery and keep
+  Google colours; the map shell and overlays follow the dashboard theme.

@@ -23,28 +23,28 @@
       chartRaf=0;
       var ctx=chart.getContext('2d'); var w=chart.width,h=chart.height;
       var styles=getComputedStyle(document.body);
-      var line=styles.getPropertyValue('--line')||'#dbe3ea';
-      var muted=styles.getPropertyValue('--muted')||'#5b6b7a';
-      var ink=styles.getPropertyValue('--text')||'#17272e';
+      var line=styles.getPropertyValue('--line').trim();
+      var muted=styles.getPropertyValue('--muted').trim();
+      var ink=styles.getPropertyValue('--text').trim();
       ctx.clearRect(0,0,w,h);
-      ctx.fillStyle=styles.getPropertyValue('--surface-2')||'#eef4f4'; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=styles.getPropertyValue('--canvas-bg').trim(); ctx.fillRect(0,0,w,h);
       var pad={l:44,r:14,t:30,b:24}, plotW=w-pad.l-pad.r, plotH=h-pad.t-pad.b;
       // Normalised screening scales, each labelled in the legend.
       var series=[
-        {key:'hr',label:'Heart rate',unit:'BPM',min:30,max:180,band:[60,100],color:'#0f6b5c'},
-        {key:'spo2',label:'SpO2',unit:'%',min:70,max:100,band:[90,100],color:'#2563eb'},
-        {key:'temp',label:'Temperature',unit:'°C',min:32,max:42,band:[35,38],color:'#c2410c'}
+        {key:'hr',label:'Heart rate',unit:'BPM',min:30,max:180,band:[60,100],color:styles.getPropertyValue('--chart-1').trim()},
+        {key:'spo2',label:'SpO2',unit:'%',min:70,max:100,band:[90,100],color:styles.getPropertyValue('--chart-2').trim()},
+        {key:'temp',label:'Temperature',unit:'°C',min:32,max:42,band:[35,38],color:styles.getPropertyValue('--chart-3').trim()}
       ];
       ctx.font='11px system-ui'; ctx.fillStyle=muted;
       for(var i=0;i<=4;i++){
         var gy=pad.t+plotH*i/4;
         ctx.strokeStyle=line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(w-pad.r,gy); ctx.stroke();
       }
-      ctx.fillText('older',pad.l,h-7); ctx.textAlign='right'; ctx.fillText('latest',w-pad.r,h-7); ctx.textAlign='left';
+      var loc=function(x){return window.NovaI18n?window.NovaI18n.localize(x):x};ctx.fillText(loc('older'),pad.l,h-7); ctx.textAlign='right'; ctx.fillText(loc('latest'),w-pad.r,h-7); ctx.textAlign='left';
       series.forEach(function(sr,idx){
         function y(v){ return pad.t+plotH-(Math.max(sr.min,Math.min(sr.max,v))-sr.min)/(sr.max-sr.min)*plotH; }
         // Screening band
-        ctx.fillStyle=sr.color+'14'; ctx.fillRect(pad.l,y(sr.band[1]),plotW,y(sr.band[0])-y(sr.band[1]));
+        ctx.save();ctx.globalAlpha=.10;ctx.fillStyle=sr.color;ctx.fillRect(pad.l,y(sr.band[1]),plotW,y(sr.band[0])-y(sr.band[1]));ctx.restore();
         ctx.strokeStyle=sr.color; ctx.lineWidth=2.4; ctx.lineJoin='round'; ctx.beginPath();
         history.forEach(function(point,i){
           var x=history.length===1?pad.l+plotW/2:pad.l+i/(history.length-1)*plotW;
@@ -53,15 +53,15 @@
         ctx.stroke();
         var last=history[history.length-1], lx=pad.l+plotW, ly=y(last[sr.key]);
         ctx.fillStyle=sr.color; ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fill();
-        var legendX=pad.l+idx*190;
+        var legendX=pad.l+idx*285;
         ctx.fillRect(legendX,10,18,3);
         ctx.fillStyle=ink; ctx.font='bold 11px system-ui';
-        ctx.fillText(sr.label+' '+last[sr.key]+sr.unit+' (band '+sr.band[0]+'–'+sr.band[1]+')',legendX+24,15);
+        ctx.fillText(loc(sr.label+' '+last[sr.key]+sr.unit+' (band '+sr.band[0]+'–'+sr.band[1]+')'),legendX+24,15);
       });
     });
   }
   function renderAlerts(){
-    if(!companion.alerts.length){ alertsList.innerHTML='<li class="muted">'+((window.dashboardContext&&window.dashboardContext.lang==='bn')?'এখনো কোনো সতর্কতা নেই।':'No alerts yet.')+'</li>'; return; }
+    if(!companion.alerts.length){ alertsList.innerHTML='<li class="muted">No alerts yet.</li>'; return; }
     alertsList.innerHTML=companion.alerts.slice(-6).map(function(a){
       return '<li>'+a.replace(/</g,'&lt;')+'</li>';
     }).join('');
@@ -76,11 +76,11 @@
     var st=companion.status();
     var sim=window.simulationState;
     var bn=window.dashboardContext&&window.dashboardContext.lang==='bn';
-    statusBadge.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.decision : (st==='normal' ? (bn?'সিস্টেম স্বাভাবিক':'SYSTEM NORMAL') : (bn?'মনোযোগ প্রয়োজন':'NEEDS ATTENTION'));
+    statusBadge.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.decision : (st==='normal' ? 'SYSTEM NORMAL' : 'NEEDS ATTENTION');
     statusBadge.className = 'status '+((!sim||sim.decision==='SYSTEM NORMAL')&&st==='normal'?'normal':'attention');
     statusDetail.textContent = sim && sim.decision!=='SYSTEM NORMAL' ? sim.detail+' Screening only, not diagnosis.' : st==='normal'
-      ? (bn?'স্ক্রিনিং ফল স্বাভাবিক। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Screening result normal. Screening only, not diagnosis.')
-      : (bn?'তথ্যে মনোযোগ প্রয়োজন। ঠিকভাবে আবার পরীক্ষা করে পরিবার বা ডাক্তারকে জানান। শুধু স্ক্রিনিং, রোগ নির্ণয় নয়।':'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.');
+      ? 'Screening result normal. Screening only, not diagnosis.'
+      : 'Readings need attention. Recheck properly and inform family or doctor. Screening only, not diagnosis.';
     if(pushHistory){ history.push({hr:v.hr,spo2:v.spo2,temp:v.temp}); if(history.length>60) history.shift(); }
     drawChart(); renderAlerts();
   }
@@ -152,7 +152,7 @@
       item.className='history-item'+(chat.id===activeChatId?' active':'');
       item.setAttribute('role','button'); item.setAttribute('tabindex','0');
       var title=document.createElement('span'); title.className='history-title';
-      title.textContent=chat.title||'New chat'; title.title=chat.title||'New chat';
+      var shownTitle=(chat.title&&chat.title!=='New chat')?chat.title:(window.NovaI18n?window.NovaI18n.localize('New chat'):'New chat');title.textContent=shownTitle; title.title=shownTitle;
       var date=document.createElement('span'); date.className='history-date';
       date.textContent=fmtDate(chat.updatedAt||chat.createdAt);
       var del=document.createElement('button'); del.type='button'; del.className='history-delete';
@@ -261,7 +261,7 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }}
-  document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
+  document.addEventListener('dashboard-theme',function(){drawChart();});document.addEventListener('nova-language',function(){drawChart();renderAlerts();renderHistory();});document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
   window.refreshDashboardVitals=function(){update(false);};
   window.dashboardCompanion=companion;
   document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });
