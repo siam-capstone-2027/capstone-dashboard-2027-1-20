@@ -66,8 +66,13 @@
       return '<li>'+a.replace(/</g,'&lt;')+'</li>';
     }).join('');
   }
+  var lastUpdateSignature='';
   function update(pushHistory){
-    var v=vitals(); companion.setVitals(v);
+    var v=vitals();
+    var signature=[v.hr,v.spo2,v.temp,els.batteryRange.value,window.simulationState?window.simulationState.decision+'|'+window.simulationState.detail:'',window.dashboardContext?window.dashboardContext.lang+'|'+window.dashboardContext.theme:'',companion.alerts.length].join('|');
+    if(!pushHistory && signature===lastUpdateSignature) return;
+    lastUpdateSignature=signature;
+    companion.setVitals(v);
     els.hrValue.textContent=v.hr; els.spo2Value.textContent=v.spo2;
     els.tempValue.textContent=v.temp.toFixed(1); els.batteryValue.textContent=els.batteryRange.value;
     els.hrOut.textContent=v.hr+' BPM'; els.spo2Out.textContent=v.spo2+'%';
@@ -85,16 +90,22 @@
     drawChart(); renderAlerts();
   }
   ['hr','spo2','temp','battery'].forEach(function(k){
-    els[k+'Range'].addEventListener('input',function(){ update(k!=='battery'); });
+    els[k+'Range'].addEventListener('input',function(e){ if(e.isTrusted) markPreset(''); update(k!=='battery'); });
   });
+  function markPreset(id){
+    ['presetNormal','presetAttention','presetFever'].forEach(function(x){
+      var b=document.getElementById(x); if(!b)return;
+      b.classList.toggle('active',x===id); b.setAttribute('aria-pressed',x===id?'true':'false');
+    });
+  }
   function preset(hr,spo2,temp){
     els.hrRange.value=hr; els.spo2Range.value=spo2; els.tempRange.value=temp;
     ['hr','spo2','temp'].forEach(function(k){els[k+'Range'].dispatchEvent(new Event('input',{bubbles:true}));});
     update(true);
   }
-  document.getElementById('presetNormal').addEventListener('click',function(){ preset(75,97,36.5); });
-  document.getElementById('presetAttention').addEventListener('click',function(){ preset(125,88,38.6); });
-  document.getElementById('presetFever').addEventListener('click',function(){ preset(76,98,39); });
+  document.getElementById('presetNormal').addEventListener('click',function(){ markPreset('presetNormal'); preset(75,97,36.5); });
+  document.getElementById('presetAttention').addEventListener('click',function(){ markPreset('presetAttention'); preset(125,88,38.6); });
+  document.getElementById('presetFever').addEventListener('click',function(){ markPreset('presetFever'); preset(76,98,39); });
 
   var GREETING='Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?';
   var chats=[]; var activeChatId=null; var loadedStoreKey=null;
@@ -210,6 +221,8 @@
   document.getElementById('chatForm').addEventListener('submit',function(e){
     e.preventDefault();
     var input=document.getElementById('chatInput');
+    if(!input.value.trim()){ input.setAttribute('aria-invalid','true'); input.placeholder='Type a question first…'; input.focus(); return; }
+    input.removeAttribute('aria-invalid');
     ask(input.value); input.value=''; input.focus();
   });
   document.querySelectorAll('.chips button').forEach(function(b){

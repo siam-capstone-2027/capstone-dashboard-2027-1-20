@@ -233,7 +233,7 @@
     };
     Object.keys(fields).forEach(function (id) {
       var node = root.document.getElementById(id);
-      if (node && node.value !== fields[id]) node.value = fields[id];
+      if (node && node.value !== fields[id] && !(root.document.activeElement === node)) node.value = fields[id];
     });
     var summary = root.document.getElementById('connectionConfigSummary');
     if (summary) {

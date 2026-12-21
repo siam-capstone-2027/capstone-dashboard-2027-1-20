@@ -90,12 +90,23 @@
     button.addEventListener('click', function () { show(button.getAttribute('data-open-view'), true); });
   });
   var novaButton = document.getElementById('overviewNovaBtn');
-  if (novaButton) novaButton.addEventListener('click', function () {
+  if (novaButton) novaButton.addEventListener('click', function (event) {
+    event.stopPropagation();
     var floating = document.getElementById('floatingAi');
-    if (floating && !floating.hidden && floating.getAttribute('aria-expanded') !== 'true') floating.click();
+    var chat = document.getElementById('chatColumn');
+    if (chat && chat.classList.contains('floating-open')) {
+      var input = document.getElementById('chatInput');
+      if (input) input.focus();
+    } else if (floating && !floating.hidden) floating.click();
   });
   window.addEventListener('hashchange', function () { show(fromHash(), false); });
-  document.addEventListener('dashboard-context', function () { applyLanguage(); show(current, false); });
+  var contextSignature = '';
+  document.addEventListener('dashboard-context', function (event) {
+    var signature = [role() || '', event.detail && event.detail.lang || '', current || ''].join('|');
+    if (signature === contextSignature) return;
+    contextSignature = signature;
+    applyLanguage(); show(current, false);
+  });
   document.addEventListener('nova-auth-change', function () { show(fromHash(), false); });
   window.dashboardViews = { show: show, current: function () { return current; }, canSee: canSee };
   applyLanguage();

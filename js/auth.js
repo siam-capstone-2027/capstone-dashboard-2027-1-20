@@ -26,7 +26,10 @@
       note: 'এটি পরীক্ষামূলক তথ্যের ডেমো। এখানে শুধু প্রাথমিক অবস্থা দেখা যায়, রোগ নির্ণয় করা যায় না। সার্ভারে সংযোগ না পেলে ডেমো লগইনে শুধু পরীক্ষামূলক অংশ খুলবে। ডেমো পাসওয়ার্ড আসল নিরাপত্তা দেয় না, তাই আসল ব্যবহারের আগে বদলে নিতে হবে।' }
   };
   function lang() { return window.dashboardContext && window.dashboardContext.lang === 'bn' ? 'bn' : 'en'; }
-  function applyText() {
+  var appliedTextLang = null;
+  function applyText(force) {
+    if (!force && appliedTextLang === lang()) return;
+    appliedTextLang = lang();
     var t = TEXT.en;
     el('loginKicker').textContent = t.kicker;
     el('loginTitle').textContent = t.title;
@@ -36,7 +39,7 @@
     el('loginBtn').textContent = t.signIn;
     el('logoutBtn').textContent = t.signOut;
     el('loginSimulatedNote').textContent = t.note;
-    if(window.NovaI18n)window.NovaI18n.apply(document.body);
+    if(window.NovaI18n)window.NovaI18n.apply(el('loginGate'));
   }
 
   var session = null;
@@ -80,6 +83,7 @@
     var logged = !!account;
     document.body.dataset.authState = logged ? 'authenticated' : 'locked';
     el('loginGate').hidden = logged;
+    var skip = el('skipLink'); if (skip) skip.href = logged ? '#mainContent' : '#loginGate';
     el('viewNav').hidden = !logged;
     el('mainContent').hidden = !logged;
     el('floatingAi').hidden = !logged;
@@ -102,6 +106,7 @@
       el('authStatus').textContent = message || 'Not signed in. Sign in with Project/Device ID and your dedicated password.';
     }
     el('loginBtn').disabled = false;
+    el('loginBtn').removeAttribute('aria-busy');
     if (window.setDashboardRole) window.setDashboardRole(logged ? account.role : null);
     window.novaAuth = {
       session: function () { return logged ? session : null; },
@@ -116,12 +121,17 @@
   async function request(path, body, token) {
     var r;
     try {
-      r = await fetch(backend() + path, {
-        method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'application/json' },
-          token ? { Authorization: 'Bearer ' + token } : {}),
-        body: JSON.stringify(body || {})
-      });
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 2500) : null;
+      try {
+        r = await fetch(backend() + path, {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' },
+            token ? { Authorization: 'Bearer ' + token } : {}),
+          body: JSON.stringify(body || {}),
+          signal: controller ? controller.signal : undefined
+        });
+      } finally { if (timer) clearTimeout(timer); }
     } catch (e) {
       var net = new Error('Backend unreachable.');
       net.code = 'backend_unreachable';
@@ -215,7 +225,13 @@
   syncDeviceId();
 
   el('loginBtn').addEventListener('click', async function () {
+    if (!deviceId() || !el('authPassword').value) {
+      el('authStatus').textContent = 'Enter Project/Device ID and your dedicated password.';
+      (deviceId() ? el('authPassword') : el('authDeviceId')).focus();
+      return;
+    }
     el('loginBtn').disabled = true;
+    el('loginBtn').setAttribute('aria-busy', 'true');
     el('authStatus').textContent = 'Signing in…';
     var password = el('authPassword').value;
     try {
@@ -254,10 +270,12 @@
     }
   });
   async function logout() {
+    el('logoutBtn').disabled = true;
+    el('logoutBtn').setAttribute('aria-busy', 'true');
     try {
       if (session && !session.account.demo) await request('/api/auth/logout', {}, session.access_token);
     } catch (e) {}
-    session = null; save(); clearPrivateUi(); apply('Signed out. Sign in to see your role dashboard.');
+    session = null; save(); clearPrivateUi(); el('logoutBtn').disabled = false; el('logoutBtn').removeAttribute('aria-busy'); apply('Signed out. Sign in to see your role dashboard.');
     el('authPassword').focus();
   }
   el('logoutBtn').addEventListener('click', logout);

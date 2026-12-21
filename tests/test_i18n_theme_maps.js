@@ -40,10 +40,10 @@ assert.strictEqual(i18n.toBangla('No GPS fix received yet.'), 'এখনো স�
 assert.ok(i18n.toBangla('Use the Project/Device ID from the code and your own dedicated password. Your account role decides which sections appear.').includes('আপনি কে, তার ওপর নির্ভর করে'));
 assert.ok(!Object.values(i18n.PHRASES).some(v => /সিমুলেটেড|স্ক্রিনিং|কনফিগার|ওষুধের স্মরণ|জরুরি থামানো|ব্যাকএন্ড|ফিক্স|ভূমিকা|যত্নচক্র|উপাদান|রেজিস্ট্রি|সাইন ইন|সাইন আউট/.test(v)), 'robotic Bangla term remains');
 
-// Strict 3-colour themes: only six core hex values in CSS, three per mode,
-// and no other hex/rgba colours in dashboard CSS or canvas JS.
+// GEC Designs Luxe Child Healthcare palette: only its five exact hex values
+// in CSS, with derived tints/shades/opacity and no hardcoded canvas colours.
 const hexes = [...new Set((css.match(/#[0-9A-Fa-f]{6}\b/g) || []).map(x => x.toUpperCase()))].sort();
-assert.deepStrictEqual(hexes, ['#26332D', '#2F4636', '#526F59', '#A8C3A0', '#F3EBDD', '#FAF6EC'].sort());
+assert.deepStrictEqual(hexes, ['#044F5F', '#78BCBA', '#DA936C', '#DFECF3', '#FCD4C0'].sort());
 assert.ok(!/rgba?\(/.test(css), 'CSS must derive opacity from core colours');
 for (const f of ['js/app.js', 'js/simulation.js', 'js/gps-maps.js']) {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
@@ -59,10 +59,12 @@ function contrast(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 // Primary text/background and accent/on-accent pairs must be readable.
-assert.ok(contrast('#2F4636', '#FAF6EC') > 7, 'light text contrast');
-assert.ok(contrast('#FAF6EC', '#526F59') > 4.5, 'light accent contrast');
-assert.ok(contrast('#F3EBDD', '#26332D') > 7, 'dark text contrast');
-assert.ok(contrast('#26332D', '#A8C3A0') > 4.5, 'dark accent contrast');
+assert.ok(contrast('#044F5F', '#DFECF3') > 7, 'light text contrast');
+assert.ok(contrast('#DFECF3', '#044F5F') > 7, 'light primary button contrast');
+assert.ok(contrast('#044F5F', '#FCD4C0') > 6.5, 'peach alert/highlight text contrast');
+assert.ok(contrast('#DFECF3', '#044F5F') > 7, 'dark surface text contrast');
+assert.ok(contrast('#044F5F', '#FCD4C0') > 6.5, 'dark peach primary contrast');
+assert.ok(css.includes('color-mix(in srgb,var(--brand-deep) 64%,black)'), 'dark background is a derived deep-teal shade');
 
 // Professional map shell controls/overlays/states exist in both views.
 for (const id of ['mapOverlayDetail','mapRouteDistance','mapRoutePoints','mapFreshness','mapSource',

@@ -167,6 +167,7 @@
   phraseKeys.forEach(function(k){ if (!reverse[PHRASES[k]]) reverse[PHRASES[k]] = k; });
   Object.keys(NAMES).forEach(function(k){ reverse[NAMES[k]] = k; });
   var reverseKeys = Object.keys(reverse).sort(function(a,b){return b.length-a.length;});
+  var phraseRegexes = phraseKeys.map(function(k){return {key:k,re:new RegExp('(^|[^A-Za-z])'+escRe(k)+'(?=$|[^A-Za-z])','g')};});
   var BN_DIGITS = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
   var EN_DIGITS = {}; Object.keys(BN_DIGITS).forEach(function(k){EN_DIGITS[BN_DIGITS[k]]=k;});
 
@@ -192,11 +193,23 @@
     }
     return out || word;
   }
+  var translationCache = new Map();
+  function cached(kind, input, fn){
+    var key=kind+'\u0000'+input;
+    if(translationCache.has(key)) return translationCache.get(key);
+    var out=fn(input);
+    if(translationCache.size>4000) translationCache.clear();
+    translationCache.set(key,out); return out;
+  }
   function toBangla(input){
     if(input == null) return input;
-    var store=[]; var text=protect(String(input),store); text=text.replace(/\bAssignment v(\d+)/g,'দায়িত্বের সংস্করণ $1');
-    phraseKeys.forEach(function(k){
-      text=text.replace(new RegExp('(^|[^A-Za-z])'+escRe(k)+'(?=$|[^A-Za-z])','g'),function(m,p){return p+PHRASES[k];});
+    input=String(input);
+    if(!/[A-Za-z0-9]/.test(input)) return input;
+    if(PHRASES[input]) return PHRASES[input];
+    return cached('bn',input,function(raw){
+    var store=[]; var text=protect(raw,store); text=text.replace(/\bAssignment v(\d+)/g,'দায়িত্বের সংস্করণ $1');
+    phraseRegexes.forEach(function(item){
+      if(text.indexOf(item.key)>-1) text=text.replace(item.re,function(m,p){return p+PHRASES[item.key];});
     });
     text=text.replace(/[A-Za-z]+(?:'[A-Za-z]+)?/g,function(word){
       if(word==='B') return 'বি'; if(word==='O') return 'ও'; if(word==='A') return 'এ'; if(word==='D') return 'ডি'; if(word==='N') return 'এন';
@@ -205,20 +218,26 @@
     text=text.replace(/প্রাথমিক পরীক্ষা (?=[0-9])/g,'স্বাভাবিক সীমা '); text=text.replace(/[0-9]/g,function(d){return BN_DIGITS[d];});
     text=text.replace(/\s+([।,;:!?])/g,'$1').replace(/ {2,}/g,' ');
     return restore(text,store);
+    });
   }
   function toEnglish(input){
     if(input == null) return input;
-    var text=String(input);
-    reverseKeys.forEach(function(k){ text=text.split(k).join(reverse[k]); });
-    text=text.replace(/[০-৯]/g,function(d){return EN_DIGITS[d]||d;});
-    return text;
+    input=String(input);
+    if(!/[\u0980-\u09FF০-৯]/.test(input)) return input;
+    if(reverse[input]) return reverse[input];
+    return cached('en',input,function(raw){
+      var text=raw;
+      reverseKeys.forEach(function(k){ if(text.indexOf(k)>-1) text=text.split(k).join(reverse[k]); });
+      text=text.replace(/[০-৯]/g,function(d){return EN_DIGITS[d]||d;});
+      return text;
+    });
   }
   function localize(text, target){
     return (target||lang)==='bn' ? toBangla(text) : toEnglish(text);
   }
 
   /* Browser DOM application */
-  var observer=null, applying=false;
+  var observer=null, applying=false, appliedOnce=false;
   var textState=new WeakMap(), attrState=new WeakMap();
   var ATTRS=['placeholder','aria-label','title','alt','aria-valuetext'];
   function skipped(node){
@@ -250,7 +269,6 @@
   function apply(rootNode){
     if(!root.document) return;
     applying=true;
-    if(observer) observer.disconnect();
     var scope=rootNode||root.document.body;
     if(scope.nodeType===3) applyTextNode(scope);
     else {
@@ -260,13 +278,12 @@
     }
     document.title=lang==='bn'?toBangla('Smart Wheelchair · Group 2027.1.20'):'Smart Wheelchair · Group 2027.1.20';
     document.documentElement.lang=lang;
-    applying=false;
-    if(observer) observer.observe(root.document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+    applying=false; appliedOnce=true;
   }
   function setLanguage(next){
     var changed=(next==='bn'?'bn':'en')!==lang;
     lang=next==='bn'?'bn':'en';
-    if(root.document && root.document.body) apply(root.document.body);
+    if(root.document && root.document.body && (changed || !appliedOnce)) apply(root.document.body);
     if(changed && root.document) root.document.dispatchEvent(new CustomEvent('nova-language',{detail:{lang:lang}}));
     return lang;
   }
@@ -281,10 +298,10 @@
           else m.addedNodes.forEach(function(n){ apply(n); });
         });
       });
+      observer.observe(root.document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
       apply(root.document.body);
       root.document.addEventListener('dashboard-context',function(e){
         if(e.detail&&e.detail.lang&&e.detail.lang!==lang) setLanguage(e.detail.lang);
-        else apply(root.document.body);
       });
     };
     if(root.document.body) start(); else root.document.addEventListener('DOMContentLoaded',start);

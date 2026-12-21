@@ -14,7 +14,11 @@ function render(system){
 }
 async function request(method,path,body){
  if(!isAdmin())throw new Error('Admin login required');
- var r=await fetch(backend()+path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined});
+ var ctl=typeof AbortController!=='undefined'?new AbortController():null;
+ var tm=ctl?setTimeout(function(){ctl.abort()},8000):null;
+ var r;
+ try{r=await fetch(backend()+path,{method:method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined,signal:ctl?ctl.signal:undefined});}
+ finally{if(tm)clearTimeout(tm)}
  var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;
 }
 function refreshAccess(){
@@ -43,6 +47,7 @@ el('enrollCareCircle').addEventListener('click',async function(){try{status('Enr
  ['carePatientPassword','careDoctorPassword','careCaregiverPassword','careRelativePassword','careRelative2Password'].forEach(function(id){el(id).value=''});
  render(d.system);status('Care circle enrolled for '+d.patient.name+' ('+d.patient.public_id+'). Accounts created: '+d.accounts.length+'.');
 }catch(e){status('Care circle enrollment failed: '+e.message)}});
+['enrollSystem','loadRegistry','enrollComponent','enrollCareCircle'].forEach(function(id){el(id).addEventListener('click',function(){var b=el(id);if(b.disabled)return;b.setAttribute('aria-busy','true');setTimeout(function(){b.removeAttribute('aria-busy')},8500);});});
 refreshAccess();setInterval(refreshAccess,1000);
 window.novaRegistry={refreshAccess:refreshAccess,render:render};
 })();

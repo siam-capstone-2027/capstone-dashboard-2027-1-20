@@ -285,6 +285,7 @@
       var active = tab.getAttribute('data-map-tab') === state.view;
       tab.classList.toggle('active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.tabIndex = active ? 0 : -1;
     });
     el('googleMapView').hidden = state.view !== 'google';
     el('movementMapView').hidden = state.view !== 'movement';
@@ -304,8 +305,14 @@
   function initBrowser() {
     var start = function () {
       if (!el('gpsStatus')) return;
-      root.document.querySelectorAll('[data-map-tab]').forEach(function (tab) {
+      root.document.querySelectorAll('[data-map-tab]').forEach(function (tab, index, tabs) {
         tab.addEventListener('click', function () { setMapView(tab.getAttribute('data-map-tab')); });
+        tab.addEventListener('keydown', function (event) {
+          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+          event.preventDefault();
+          var next = tabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+          setMapView(next.getAttribute('data-map-tab')); next.focus();
+        });
       });
       var frame = el('googleMapFrame');
       if (frame) frame.addEventListener('load', function () {
@@ -316,22 +323,25 @@
       if (el('mapFollowBtn')) el('mapFollowBtn').addEventListener('click', function () {
         state.follow = !state.follow;
         this.setAttribute('aria-pressed', state.follow ? 'true' : 'false');
+        this.classList.toggle('active', state.follow);
         if (state.follow) maybeEmbed(true);
       });
       if (el('mapRecenterBtn')) el('mapRecenterBtn').addEventListener('click', function () {
+        if (!state.point) { setText('mapOverlayDetail', 'No GPS fix received yet.'); renderStatus(); return; }
         if (state.view === 'google') maybeEmbed(true); else drawMovement();
+        setText('mapOverlayDetail', 'Centered on wheelchair · ' + state.point.lat.toFixed(6) + ', ' + state.point.lon.toFixed(6));
       });
       if (el('mapCopyBtn')) el('mapCopyBtn').addEventListener('click', function () {
-        if (!state.point) return;
+        if (!state.point) { setText('mapCopyBtn', 'No position yet'); setTimeout(function(){ setText('mapCopyBtn','Copy coordinates'); }, 1600); return; }
         var text = state.point.lat.toFixed(6) + ', ' + state.point.lon.toFixed(6);
         var done = function () { setText('mapCopyBtn', 'Copied'); setTimeout(function(){ setText('mapCopyBtn','Copy coordinates'); }, 1600); };
         if (root.navigator && root.navigator.clipboard) root.navigator.clipboard.writeText(text).then(done).catch(done);
         else done();
       });
-      if (el('movementFitBtn')) el('movementFitBtn').addEventListener('click', drawMovement);
+      if (el('movementFitBtn')) el('movementFitBtn').addEventListener('click', function () { drawMovement(); setText('movementOverlayDetail', state.trail.length ? 'Trail fitted to view · ' + state.trail.length + ' points' : 'No GPS fix received yet.'); });
       if (el('movementClearBtn')) el('movementClearBtn').addEventListener('click', function () {
         state.trail = state.point ? [state.point] : [];
-        renderStatus(); drawMovement();
+        renderStatus(); drawMovement(); setText('movementOverlayDetail', 'Trail cleared. New movement will draw from here.');
       });
       root.document.addEventListener('dashboard-theme', function () { scheduleRender(); });
       root.document.addEventListener('nova-language', function () { renderStatus(); drawMovement(); });

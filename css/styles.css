@@ -1,48 +1,72 @@
-/* Strict 3-colour dynamic themes. Every dashboard colour below is one of
-   the three core colours, or a tint/shade/opacity derived only from them.
-   Light analogous eucalyptus: muted eucalyptus #526F59, warm ivory #FAF6EC, muted forest #2F4636.
-   Dark analogous sage: muted sage mist #A8C3A0, soft charcoal-green #26332D, warm cream #F3EBDD.
-   Google map tiles are external imagery and keep Google colours. */
+/* GEC Designs healthcare palette: Luxe Child Healthcare.
+   Exact source colours: deep teal #044F5F, muted teal #78BCBA,
+   pale blue #DFECF3, peach #FCD4C0, warm terracotta #DA936C.
+   Every other dashboard colour is a tint, shade or opacity derived from
+   those five colours. Google map tiles are external imagery. */
 :root,body[data-theme="light"]{
-  --c1:#526F59;--c2:#FAF6EC;--c3:#2F4636;
-  --bg:color-mix(in srgb,var(--c2) 92%,var(--c1));
-  --surface:var(--c2);
-  --surface-2:color-mix(in srgb,var(--c2) 90%,var(--c1));
-  --text:var(--c3);
-  --muted:color-mix(in srgb,var(--c3) 82%,var(--c2));
-  --line:color-mix(in srgb,var(--c3) 22%,var(--c2));
-  --accent:var(--c1);
-  --accent-hover:color-mix(in srgb,var(--c1) 78%,var(--c3));
-  --accent-soft:color-mix(in srgb,var(--c1) 13%,var(--c2));
-  --on-accent:var(--c2);
-  --danger:var(--c3);--danger-soft:color-mix(in srgb,var(--c3) 14%,var(--c2));
-  --warn:color-mix(in srgb,var(--c3) 82%,var(--c1));--warn-soft:color-mix(in srgb,var(--c1) 22%,var(--c2));
-  --focus:var(--c1);
-  --shadow:0 1px 2px color-mix(in srgb,var(--c3) 10%,transparent),0 14px 34px color-mix(in srgb,var(--c3) 10%,transparent);
-  --chart-1:var(--c1);--chart-2:color-mix(in srgb,var(--c1) 48%,var(--c3));--chart-3:var(--c3);
-  --canvas-bg:color-mix(in srgb,var(--c2) 94%,var(--c1));
-  --overlay:color-mix(in srgb,var(--c2) 92%,transparent);
+  --brand-deep:#044F5F;--brand-teal:#78BCBA;--brand-pale:#DFECF3;--brand-peach:#FCD4C0;--brand-terra:#DA936C;
+  --bg:color-mix(in srgb,var(--brand-pale) 78%,var(--brand-teal));
+  --surface:var(--brand-pale);
+  --surface-2:color-mix(in srgb,var(--brand-pale) 72%,var(--brand-peach));
+  --surface-raised:color-mix(in srgb,var(--brand-pale) 88%,var(--brand-peach));
+  --card-bg:var(--surface-raised);
+  --input-bg:var(--surface-raised);
+  --header-bg:color-mix(in srgb,var(--brand-pale) 90%,var(--brand-peach));
+  --nav-bg:color-mix(in srgb,var(--header-bg) 96%,transparent);
+  --text:var(--brand-deep);
+  --muted:color-mix(in srgb,var(--brand-deep) 84%,var(--brand-pale));
+  --line:color-mix(in srgb,var(--brand-deep) 28%,var(--brand-pale));
+  --accent:var(--brand-deep);
+  --accent-hover:color-mix(in srgb,var(--brand-deep) 82%,var(--brand-teal));
+  --accent-soft:color-mix(in srgb,var(--brand-teal) 34%,var(--brand-pale));
+  --on-accent:var(--brand-pale);
+  --secondary:color-mix(in srgb,var(--brand-teal) 58%,var(--brand-deep));
+  --highlight:var(--brand-peach);
+  --warm:var(--brand-terra);
+  --warm-soft:color-mix(in srgb,var(--brand-peach) 42%,var(--brand-pale));
+  --warm-text:var(--brand-deep);
+  --danger:var(--brand-deep);--danger-soft:var(--warm-soft);
+  --warn:var(--brand-deep);--warn-soft:var(--warm-soft);
+  --focus:var(--brand-deep);
+  --nav-active-bg:var(--brand-deep);--nav-active-text:var(--brand-pale);
+  --shadow-ink:var(--brand-deep);
+  --shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 12%,transparent),0 14px 34px color-mix(in srgb,var(--shadow-ink) 14%,transparent);
+  --chart-1:var(--brand-deep);--chart-2:color-mix(in srgb,var(--brand-teal) 55%,var(--brand-deep));--chart-3:color-mix(in srgb,var(--brand-terra) 62%,var(--brand-deep));
+  --canvas-bg:color-mix(in srgb,var(--brand-pale) 86%,var(--brand-teal));
+  --overlay:color-mix(in srgb,var(--surface-raised) 93%,transparent);
   --radius:14px;
 }
 body[data-theme="dark"]{
-  --c1:#A8C3A0;--c2:#26332D;--c3:#F3EBDD;
-  --bg:var(--c2);
-  --surface:color-mix(in srgb,var(--c2) 94%,var(--c3));
-  --surface-2:color-mix(in srgb,var(--c2) 88%,var(--c3));
-  --text:var(--c3);
-  --muted:color-mix(in srgb,var(--c3) 76%,var(--c2));
-  --line:color-mix(in srgb,var(--c3) 26%,var(--c2));
-  --accent:var(--c1);
-  --accent-hover:color-mix(in srgb,var(--c1) 76%,var(--c3));
-  --accent-soft:color-mix(in srgb,var(--c1) 19%,var(--c2));
-  --on-accent:var(--c2);
-  --danger:var(--c3);--danger-soft:color-mix(in srgb,var(--c3) 20%,var(--c2));
-  --warn:color-mix(in srgb,var(--c1) 72%,var(--c3));--warn-soft:color-mix(in srgb,var(--c1) 30%,var(--c2));
-  --focus:var(--c1);
-  --shadow:0 1px 2px color-mix(in srgb,var(--c2) 70%,transparent),0 16px 38px color-mix(in srgb,var(--c2) 72%,transparent);
-  --chart-1:var(--c1);--chart-2:color-mix(in srgb,var(--c1) 52%,var(--c3));--chart-3:var(--c3);
-  --canvas-bg:color-mix(in srgb,var(--c2) 90%,var(--c3));
-  --overlay:color-mix(in srgb,var(--c2) 88%,transparent);
+  --brand-deep:#044F5F;--brand-teal:#78BCBA;--brand-pale:#DFECF3;--brand-peach:#FCD4C0;--brand-terra:#DA936C;
+  --bg:color-mix(in srgb,var(--brand-deep) 64%,black);
+  --surface:var(--brand-deep);
+  --surface-2:color-mix(in srgb,var(--brand-deep) 82%,var(--brand-teal));
+  --surface-raised:color-mix(in srgb,var(--brand-deep) 88%,var(--brand-teal));
+  --card-bg:var(--surface-raised);
+  --input-bg:color-mix(in srgb,var(--brand-deep) 72%,black);
+  --header-bg:color-mix(in srgb,var(--brand-deep) 72%,black);
+  --nav-bg:color-mix(in srgb,var(--header-bg) 96%,transparent);
+  --text:var(--brand-pale);
+  --muted:color-mix(in srgb,var(--brand-pale) 78%,var(--brand-teal));
+  --line:color-mix(in srgb,var(--brand-pale) 30%,var(--brand-deep));
+  --accent:var(--brand-peach);
+  --accent-hover:color-mix(in srgb,var(--brand-peach) 78%,var(--brand-terra));
+  --accent-soft:color-mix(in srgb,var(--brand-peach) 20%,var(--brand-deep));
+  --on-accent:var(--brand-deep);
+  --secondary:var(--brand-teal);
+  --highlight:var(--brand-peach);
+  --warm:var(--brand-terra);
+  --warm-soft:color-mix(in srgb,var(--brand-terra) 34%,var(--brand-deep));
+  --warm-text:var(--brand-peach);
+  --danger:var(--brand-peach);--danger-soft:var(--warm-soft);
+  --warn:var(--brand-peach);--warn-soft:var(--warm-soft);
+  --focus:var(--brand-peach);
+  --nav-active-bg:var(--brand-peach);--nav-active-text:var(--brand-deep);
+  --shadow-ink:color-mix(in srgb,var(--brand-deep) 58%,black);
+  --shadow:0 1px 2px color-mix(in srgb,var(--shadow-ink) 72%,transparent),0 16px 38px color-mix(in srgb,var(--shadow-ink) 76%,transparent);
+  --chart-1:var(--brand-peach);--chart-2:var(--brand-teal);--chart-3:color-mix(in srgb,var(--brand-terra) 45%,var(--brand-peach));
+  --canvas-bg:color-mix(in srgb,var(--brand-deep) 76%,black);
+  --overlay:color-mix(in srgb,var(--header-bg) 92%,transparent);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -414,8 +438,8 @@ input,select,textarea{min-height:50px}
   .login-gate{place-items:start stretch;padding:18px 12px calc(28px + env(safe-area-inset-bottom))}
   .login-card{width:100%;padding:22px 18px;border-radius:18px}
   .login-submit{min-height:54px}
-  .view-nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:90;display:flex;gap:2px;max-width:none;margin:0;padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right));background:color-mix(in srgb,var(--surface) 96%,transparent);border-top:1px solid var(--line);box-shadow:0 -10px 30px color-mix(in srgb,var(--c3) 14%,transparent);backdrop-filter:blur(16px)}
-  body[data-theme="dark"] .view-nav{box-shadow:0 -10px 30px color-mix(in srgb,var(--c2) 72%,transparent)}
+  .view-nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:90;display:flex;gap:2px;max-width:none;margin:0;padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right));background:color-mix(in srgb,var(--surface) 96%,transparent);border-top:1px solid var(--line);box-shadow:0 -10px 30px color-mix(in srgb,var(--shadow-ink) 18%,transparent);backdrop-filter:blur(16px)}
+  body[data-theme="dark"] .view-nav{box-shadow:0 -10px 30px color-mix(in srgb,var(--shadow-ink) 78%,transparent)}
   .view-nav button{flex:1 1 0;min-width:0;min-height:58px;padding:7px 2px;border-radius:13px;font-size:.72rem;line-height:1.15;font-weight:800}
   .view-nav button.active{box-shadow:none}
   .layout{padding:10px 10px 22px}
@@ -566,3 +590,115 @@ input,select,textarea{min-height:50px}
 @media(max-width:360px){.brand-mark{display:none}.header-actions button{min-width:44px}}
 @media(min-width:1101px){.topbar{min-height:68px}.subtitle{font-size:.82rem}}
 @media(max-width:430px){body[data-auth-state="authenticated"] .connection-summary{display:none!important}.topbar h1{font-size:.92rem}}
+
+
+/* GEC Luxe Child Healthcare application: calm medical-device surfaces,
+   deep-teal authority, muted-teal support, peach warmth used sparingly. */
+::selection{background:var(--highlight);color:var(--brand-deep)}
+body{background:
+  radial-gradient(circle at 8% -8%,color-mix(in srgb,var(--brand-teal) 24%,transparent),transparent 34rem),
+  radial-gradient(circle at 96% 4%,color-mix(in srgb,var(--brand-peach) 20%,transparent),transparent 30rem),
+  linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--bg) 68%,var(--surface-2)))}
+.topbar{background:color-mix(in srgb,var(--header-bg) 95%,transparent);border-bottom:1px solid var(--line);box-shadow:0 8px 26px color-mix(in srgb,var(--shadow-ink) 10%,transparent)}
+.brand-mark{background:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--highlight) 72%,transparent),0 8px 20px color-mix(in srgb,var(--shadow-ink) 18%,transparent)}
+body[data-theme="light"] .brand-mark{background:var(--brand-deep)}
+.eyebrow,.section-kicker{color:var(--secondary)}
+body[data-theme="dark"] .eyebrow,body[data-theme="dark"] .section-kicker{color:var(--brand-teal)}
+.view-panel{background:var(--surface);border-color:var(--line)}
+.card{background:var(--card-bg)}
+.card:before{width:4px;background:var(--brand-deep);opacity:1}
+.card:nth-child(2):before{background:var(--secondary)}
+.card:nth-child(3):before{background:var(--warm)}
+.card:nth-child(4):before{background:color-mix(in srgb,var(--brand-peach) 72%,var(--brand-terra))}
+.state-list div{border-left-color:var(--brand-teal)}
+.state-list div:nth-child(2){border-left-color:var(--warm)}
+.status.normal{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand-teal) 58%,transparent)}
+.status.attention,.gps-status.stale{background:var(--warm-soft);color:var(--warm-text);outline-color:color-mix(in srgb,var(--warm) 72%,transparent)}
+.link-status.live{background:var(--accent-soft);color:var(--text)}
+.link-status.offline{background:var(--warm-soft);color:var(--warm-text)}
+.role-badge{background:var(--warm-soft);color:var(--warm-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 42%,transparent)}
+.quiet-badge{background:var(--surface-2);color:var(--muted)}
+input,select,textarea{background:var(--input-bg)}
+input:focus,select:focus,textarea:focus{border-color:var(--secondary);box-shadow:0 0 0 3px var(--accent-soft)}
+.secondary-btn,.toggle-btn,.chips button,#newChatBtn{background:var(--surface-raised);color:var(--text);border-color:var(--line)}
+.secondary-btn:hover,.toggle-btn:hover,.chips button:hover,#newChatBtn:hover{background:var(--accent-soft);border-color:color-mix(in srgb,var(--brand-teal) 62%,var(--line))}
+.view-nav button.active{background:var(--nav-active-bg);border-color:var(--nav-active-bg);color:var(--nav-active-text)}
+body[data-theme="dark"] .view-nav button.active{color:var(--nav-active-text)}
+.login-card{position:relative;overflow:hidden;background:var(--surface-raised);border-color:var(--line)}
+.login-card:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--brand-deep),var(--brand-teal) 48%,var(--brand-peach) 78%,var(--brand-terra))}
+.login-submit{box-shadow:0 10px 24px color-mix(in srgb,var(--shadow-ink) 18%,transparent)}
+.medicine{color:var(--text)}
+.med-row strong{color:var(--secondary)}
+body[data-theme="dark"] .med-row strong{color:var(--brand-teal)}
+.connection-card{border-left-color:var(--brand-teal);background:var(--surface-2)}
+.notice,.care-grid section,.assignment-setup{background:var(--surface-2)}
+.location-strip{background:var(--surface-2)}
+.gps-grid div{background:var(--surface-raised)}
+.map-tabs{background:var(--surface-2)}
+.map-tabs button.active{background:var(--nav-active-bg);border-color:var(--nav-active-bg);color:var(--nav-active-text)}
+body[data-theme="dark"] .map-tabs button.active{color:var(--nav-active-text)}
+.map-open-link{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.map-shell{border-color:var(--line);background:var(--canvas-bg)}
+.map-overlay,.map-loading,.map-error{background:var(--overlay);border-color:var(--line);color:var(--text)}
+.map-live-dot{background:var(--warm);box-shadow:0 0 0 5px var(--warm-soft)}
+.legend-dot{border-color:var(--secondary)}
+.legend-dot.current{background:var(--warm);border-color:var(--warm)}
+.legend-line{background:var(--secondary)}
+.legend-circle{background:var(--accent-soft);border-color:var(--secondary)}
+.legend-north{background:var(--brand-deep);color:var(--brand-pale)}
+body[data-theme="dark"] #googleMapFrame{filter:brightness(.86) saturate(.68) contrast(.96) hue-rotate(-4deg)}
+canvas{background:var(--canvas-bg)}
+input[type=range]{background:linear-gradient(to right,var(--secondary) var(--fill),var(--line) var(--fill))}
+input[type=range]::-webkit-slider-thumb{background:var(--surface-raised);border-color:var(--accent)}
+input[type=range]::-moz-range-thumb{background:var(--surface-raised);border-color:var(--accent)}
+.sim-toggles label{background:var(--surface-2)}
+.floating-ai{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 14px 34px color-mix(in srgb,var(--shadow-ink) 24%,transparent)}
+.floating-ai-mark{background:color-mix(in srgb,var(--on-accent) 20%,transparent);color:var(--on-accent)}
+.chat-panel{background:var(--surface-raised);border:1px solid var(--line)}
+.msg.user{background:var(--accent);color:var(--on-accent)}
+.msg.bot{background:var(--surface-2);border-color:var(--line)}
+.history-item{background:var(--surface-2)}
+.history-item.active{border-color:var(--brand-teal);background:var(--accent-soft)}
+@media(max-width:760px){
+  .view-nav{background:var(--nav-bg);border-top-color:var(--line)}
+  .view-nav button.active{background:var(--nav-active-bg);color:var(--nav-active-text)}
+  .login-card{border-radius:20px}
+}
+.view-panel>.status-panel{background:color-mix(in srgb,var(--accent-soft) 72%,var(--warm-soft));border:1px solid color-mix(in srgb,var(--brand-teal) 42%,var(--line))}
+.two-col>.panel:first-child{background:var(--warm-soft);border-color:color-mix(in srgb,var(--warm) 38%,var(--line));box-shadow:inset 4px 0 0 var(--warm)}
+.two-col>.panel:last-child{background:var(--surface-raised)}
+.location-strip{background:color-mix(in srgb,var(--accent-soft) 78%,var(--surface-raised));border-color:color-mix(in srgb,var(--brand-teal) 45%,var(--line))}
+.patient-strip{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--brand-peach) 16%,transparent));border-radius:14px;padding-inline:10px}
+
+.view-panel>.location-strip{background:color-mix(in srgb,var(--accent-soft) 78%,var(--surface-raised));border:1px solid color-mix(in srgb,var(--brand-teal) 45%,var(--line))}
+.map-tabs button{color:var(--text)}
+body[data-theme="light"] .map-tabs button:not(.active){color:var(--brand-deep)}
+body[data-theme="dark"] .map-tabs button:not(.active){color:var(--brand-pale)}
+
+/* Controls audit: every press reacts immediately with a clear target. */
+button{min-height:48px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.toggle-btn.active,.secondary-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
+.header-actions button{min-width:52px;min-height:48px}
+.account-identity button{min-height:48px}
+.chips button{min-height:48px}
+#newChatBtn{min-height:48px}
+.history-delete{min-width:44px;min-height:44px}
+.history-item{min-height:52px}
+.assignment-setup summary{min-height:48px;display:flex;align-items:center;cursor:pointer}
+.check-label{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.check-label input,.sim-toggles input{width:24px;height:24px;flex:0 0 auto}
+input[type=range]{height:44px;background-size:100% 10px;background-repeat:no-repeat;background-position:center}
+.map-overlay,.map-loading,.map-error{pointer-events:none}
+.map-open-link{min-height:48px}
+@media(max-width:760px){
+  .header-actions button{min-width:52px;min-height:48px}
+  body[data-auth-state="authenticated"] .layout{padding-bottom:104px}
+  .view-nav button{min-height:58px}
+}
+
+@media(max-width:760px){
+  .chat-column.floating-open{left:8px;right:8px;bottom:calc(82px + env(safe-area-inset-bottom));width:auto;height:min(720px,calc(100dvh - 156px));border-radius:22px}
+}
+@media(min-width:761px){
+  .chat-column.floating-open{top:76px;bottom:16px;height:auto}
+}

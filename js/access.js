@@ -21,6 +21,7 @@ var assignment=(savedAssignment&&patients[savedAssignment.patient_key]&&savedAss
 localStorage.setItem('dashWheelchairAssignment',JSON.stringify(assignment));
 var initialConfig=window.NovaConfig?window.NovaConfig.get():{systemId:assignment.device_id,sourceMode:'simulation',backendUrl:'http://nova-pi.local:8000',liveLinkUrl:'ws://nova-pi.local:8765'};
 var ctx={role:null,patient:assignment.patient_key,patientId:assignment.patient_id,deviceId:assignment.device_id,assignment:assignment,assignmentVersion:assignment.version,bindingWarning:'',source:window.NovaConfig?window.NovaConfig.sourceLabel(initialConfig.sourceMode):'Browser simulation',connected:initialConfig.sourceMode==='simulation',motion:initialConfig.sourceMode==='simulation'?'Stationary':'Unknown — link offline',lastUpdate:new Date(),latencyMs:null,rttMs:null,lastSeq:null,stale:false,lang:((new URLSearchParams(location.search).get('lang')==='bn'||new URLSearchParams(location.search).get('lang')==='en')?new URLSearchParams(location.search).get('lang'):(localStorage.getItem('dashLang')==='bn'?'bn':'en')),theme:((new URLSearchParams(location.search).get('theme')==='dark'||new URLSearchParams(location.search).get('theme')==='light')?new URLSearchParams(location.search).get('theme'):(localStorage.getItem('dashTheme')==='dark'?'dark':'light')),config:initialConfig};
+try{var q=new URLSearchParams(location.search);if(q.has('lang')||q.has('theme')){q.delete('lang');q.delete('theme');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q.toString():'')+location.hash);}}catch(e){}
 function profile(){return patients[ctx.patient];}
 ctx.profile=profile();
 window.dashboardContext=ctx;
@@ -31,8 +32,7 @@ var lastThemeLang='';
 function applyLangTheme(){
  document.documentElement.lang=ctx.lang==='bn'?'bn':'en';
  document.body.dataset.theme=ctx.theme;
- document.body.classList.add('theme-refresh');setTimeout(function(){document.body.classList.remove('theme-refresh')},650);
- if(window.NovaI18n)window.NovaI18n.setLanguage(ctx.lang);
+ document.body.classList.add('theme-refresh');var refreshToken=(window.__themeRefreshToken=(window.__themeRefreshToken||0)+1);setTimeout(function(){if(window.__themeRefreshToken===refreshToken)document.body.classList.remove('theme-refresh')},650);
  document.querySelectorAll('[data-i18n]').forEach(function(n){n.textContent=t(n.dataset.i18n);});
  el('langToggle').textContent=ctx.lang==='bn'?'English':'বাংলা';
  el('themeToggle').textContent=ctx.theme==='dark'?t('light'):t('dark');
@@ -42,7 +42,7 @@ function applyLangTheme(){
  if(el('chatInput'))el('chatInput').placeholder=t('askPlaceholder');
  el('langToggle').setAttribute('aria-label',bn?'ড্যাশবোর্ডের ভাষা ইংরেজিতে বদলান':'Switch dashboard language to Bangla');
  el('themeToggle').setAttribute('aria-label',bn?'ডার্ক বা লাইট মোড বদলান':'Switch dark or light mode');
- el('themeToggle').setAttribute('aria-pressed',ctx.theme==='dark'?'true':'false');
+ el('themeToggle').setAttribute('aria-pressed',ctx.theme==='dark'?'true':'false');el('langToggle').setAttribute('aria-pressed',ctx.lang==='bn'?'true':'false');el('langToggle').classList.toggle('active',ctx.lang==='bn');el('themeToggle').classList.toggle('active',ctx.theme==='dark');
  document.title=t('title')+' · Group 2027.1.20';
  try{localStorage.setItem('dashLang',ctx.lang);localStorage.setItem('dashTheme',ctx.theme);}catch(e){}
  if(window.NovaI18n)window.NovaI18n.setLanguage(ctx.lang);
@@ -64,7 +64,7 @@ function render(){
  el('linkSource').textContent=(ctx.lang==='bn'?({'Browser simulation':'ব্রাউজারে পরীক্ষামূলক চালনা','Proteus bridge':'Proteus সংযোগ','Real hardware':'আসল হুইলচেয়ার'}[ctx.source]||ctx.source):ctx.source)+(ctx.connected?(ctx.lang==='bn'?' সংযুক্ত':' connected'):(ctx.lang==='bn'?' সংযোগ নেই':' disconnected'));
  el('linkLatency').textContent=ctx.connected?((ctx.latencyMs!=null?'Delay '+ctx.latencyMs+' ms':'Delay —')+(ctx.rttMs!=null?' · RTT '+ctx.rttMs+' ms':'')+(ctx.lastSeq!=null?' · Seq '+ctx.lastSeq:'')):(ctx.stale?'Stale data — reconnecting':'Reconnecting automatically');
  el('motionStatus').textContent=ctx.lang==='bn'?({'Stationary':'স্থির','Moving forward':'সামনে চলছে','Turning left':'বামে ঘুরছে','Turning right':'ডানে ঘুরছে','Emergency stopped':'জরুরি অবস্থায় থেমেছে','Stopped — obstacle ahead':'থেমেছে — সামনে বাধা','Stopped — fall-like motion':'থেমেছে — পড়ে যাওয়ার মতো নড়াচড়া','Stopped — fallback active':'থেমেছে — বিকল্প নিরাপত্তা চালু','Unknown — link offline':'অজানা — সংযোগ নেই'}[ctx.motion]||ctx.motion):ctx.motion;
- el('assignedPatient').textContent=profile().label+' · '+profile().id;el('wheelchairBinding').textContent='Wheelchair '+ctx.deviceId+' · One active patient · Assignment v'+ctx.assignmentVersion;el('assignmentPatient').value=ctx.patient;el('roleSummary').textContent=ctx.role&&roles[ctx.role]?roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc+(ctx.bindingWarning?' · '+ctx.bindingWarning:''):'Sign in to see your role dashboard.';
+ el('assignedPatient').textContent=profile().label+' · '+profile().id;el('wheelchairBinding').textContent='Wheelchair '+ctx.deviceId+' · One active patient · Assignment v'+ctx.assignmentVersion;if(window.__assignmentSelectVersion!==ctx.assignmentVersion){window.__assignmentSelectVersion=ctx.assignmentVersion;el('assignmentPatient').value=ctx.patient;}el('roleSummary').textContent=ctx.role&&roles[ctx.role]?roles[ctx.role].label+' · '+profile().label+' — '+roles[ctx.role].desc+(ctx.bindingWarning?' · '+ctx.bindingWarning:''):'Sign in to see your role dashboard.';
  if(ctx.role)document.body.dataset.role=ctx.role;else delete document.body.dataset.role;
  renderCare();applyLangTheme();stamp();
  document.dispatchEvent(new CustomEvent('dashboard-context',{detail:ctx}));
@@ -80,6 +80,7 @@ function setPatient(key,confirmedRole){
 el('langToggle').addEventListener('click',function(){ctx.lang=ctx.lang==='bn'?'en':'bn';render();});
 el('themeToggle').addEventListener('click',function(){ctx.theme=ctx.theme==='dark'?'light':'dark';render();});
 window.setDashboardRole=function(role){ctx.role=window.RoleAccess&&window.RoleAccess.isHumanRole(role)?role:null;render();};
+el('assignmentPatient').addEventListener('change',function(){el('assignmentStatus').textContent='Selected '+patients[this.value].label+'. Tick confirmation, then assign.';});
 el('applyAssignment').addEventListener('click',function(){
  if(!window.RoleAccess||!window.RoleAccess.canDo(ctx.role,'assignmentChange')){el('assignmentStatus').textContent='Only a signed-in doctor or admin can change assignment.';return;}
  if(!el('assignmentConfirm').checked){el('assignmentStatus').textContent='Tick confirmation before changing the assigned patient.';return;}
@@ -166,16 +167,16 @@ el('connectBridge').addEventListener('click',function(){
  if(window.NovaConfig)window.NovaConfig.setRuntime({liveLinkUrl:el('bridgeUrl').value.trim(),backendUrl:el('backendUrl').value.trim(),piHost:el('piHost').value.trim(),sourceMode:ctx.source});
  autoConnectBridge();
 });
-el('backendUrl').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({backendUrl:this.value.trim()});});
-el('bridgeUrl').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({liveLinkUrl:this.value.trim()});});
-el('piHost').addEventListener('change',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({piHost:this.value.trim()});});
+el('backendUrl').addEventListener('input',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({backendUrl:this.value.trim()});});
+el('bridgeUrl').addEventListener('input',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({liveLinkUrl:this.value.trim()});});
+el('piHost').addEventListener('input',function(){if(window.NovaConfig)window.NovaConfig.setRuntime({piHost:this.value.trim()});});
 document.addEventListener('nova-config',function(e){
  if(e.detail&&e.detail.reason==='discovery')applyConnectionConfig(e.detail.config);
 });
 el('disconnectBridge').addEventListener('click',function(){
  if(liveClient)liveClient.disconnect();
  ctx.connected=ctx.source==='Browser simulation';ctx.stale=false;
- ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';render();
+ ctx.motion=ctx.connected?'Stationary':'Unknown — link offline';el('piStatus').textContent=ctx.connected?'Browser simulation is active. Live Link is disconnected.':'Live Link disconnected. Reconnecting stops until Reconnect is pressed.';render();
 });
 el('bridgeUrl').addEventListener('input',function(){el('connectBridge').disabled=!this.value.trim();el('connectBridge').setAttribute('aria-disabled',this.value.trim()?'false':'true');});
 document.addEventListener('simulation-state',function(e){

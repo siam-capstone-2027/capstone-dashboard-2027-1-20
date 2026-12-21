@@ -18,8 +18,12 @@ function decision(){
  if(state.medicine)return['MEDICINE REMINDER','Saved medicine reminder is due. No dose change.'];
  return['SYSTEM NORMAL','Simulation and dashboard are synchronized.'];
 }
-function publish(){
+var lastPublishSignature='';
+function publish(force){
  var d=decision();
+ var signature=[state.scenario,state.obstacle,state.estop,state.fall,state.fallback,state.medicine,chair.x,chair.y,chair.heading,chair.pulses,el('hrRange').value,el('spo2Range').value,el('tempRange').value,el('batteryRange').value,window.__lastMotion||'',window.dashboardContext?window.dashboardContext.lang+'|'+window.dashboardContext.theme:''].join('|');
+ if(!force && signature===lastPublishSignature) return;
+ lastPublishSignature=signature;
  var motion=d[0]==='EMERGENCY STOP'?'Emergency stopped':d[0]==='OBSTACLE STOP'?'Stopped — obstacle ahead':d[0]==='FALL-LIKE MOTION'?'Stopped — fall-like motion':d[0]==='ESP32 FALLBACK'?'Stopped — fallback active':(window.__lastMotion||'Stationary');
  window.simulationState={scenario:state.scenario,decision:d[0],detail:d[1],motion:motion,chair:{x:chair.x,y:chair.y,heading:chair.heading,pulses:chair.pulses},flags:Object.assign({},state)};
  el('simDecision').textContent=d[0]; el('simDetail').textContent=d[1];
@@ -64,14 +68,14 @@ function preset(name){
 }
 function syncToggles(){el('simObstacle').checked=state.obstacle;el('simEstop').checked=state.estop;el('simFall').checked=state.fall;el('simFallback').checked=state.fallback;el('simMedicine').checked=state.medicine}
 document.querySelectorAll('[data-sim-preset]').forEach(function(b){b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){document.querySelectorAll('[data-sim-preset]').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});preset(b.getAttribute('data-sim-preset'))})});
-[['simObstacle','obstacle'],['simEstop','estop'],['simFall','fall'],['simFallback','fallback'],['simMedicine','medicine']].forEach(function(pair){el(pair[0]).addEventListener('change',function(){if(pair[1]==='estop'&&state.estop&&!this.checked){this.checked=true;publish();return}state[pair[1]]=this.checked;state.scenario='manual';publish()})});
+[['simObstacle','obstacle'],['simEstop','estop'],['simFall','fall'],['simFallback','fallback'],['simMedicine','medicine']].forEach(function(pair){el(pair[0]).addEventListener('change',function(){document.querySelectorAll('[data-sim-preset]').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-pressed','false')});if(pair[1]==='estop'&&state.estop&&!this.checked){this.checked=true;lastPublishSignature='';publish(true);el('simDetail').textContent='Emergency stop is latched. Press Reset simulation to clear it.';return}state[pair[1]]=this.checked;state.scenario='manual';publish()})});
 el('simForward').addEventListener('click',function(){window.__lastMotion='Moving forward';var d=decision()[0];if(['EMERGENCY STOP','OBSTACLE STOP','FALL-LIKE MOTION','ESP32 FALLBACK'].indexOf(d)>-1){publish();return}chair.x=Math.max(55,Math.min(600,chair.x+Math.cos(chair.heading*Math.PI/180)*24));chair.y=Math.max(55,Math.min(245,chair.y+Math.sin(chair.heading*Math.PI/180)*24));chair.pulses+=22;publish()});
 el('simLeft').addEventListener('click',function(){window.__lastMotion='Turning left';chair.heading=(chair.heading-15+360)%360;publish()});
 el('simRight').addEventListener('click',function(){window.__lastMotion='Turning right';chair.heading=(chair.heading+15)%360;publish()});
-el('simReset').addEventListener('click',function(){window.__lastMotion='Stationary';chair={x:90,y:150,heading:0,pulses:0};state.estop=false;preset('reset');preset('normal')});
+el('simReset').addEventListener('click',function(){document.querySelectorAll('[data-sim-preset]').forEach(function(x){x.classList.remove('active');x.setAttribute('aria-pressed','false')});window.__lastMotion='Stationary';chair={x:90,y:150,heading:0,pulses:0};state.estop=false;preset('reset');preset('normal')});
 ['hrRange','spo2Range','tempRange','batteryRange'].forEach(function(id){el(id).addEventListener('input',function(){publish()})});
 window.runSimulationPreset=preset;
-window.refreshSimulation=publish;document.addEventListener('dashboard-theme',draw);document.addEventListener('nova-language',function(){publish();});
+window.refreshSimulation=publish;document.addEventListener('dashboard-theme',function(){lastPublishSignature='';draw();});document.addEventListener('nova-language',function(){publish();});
 window.simulationFlags=function(){return Object.assign({},state);};
 publish();
 })();

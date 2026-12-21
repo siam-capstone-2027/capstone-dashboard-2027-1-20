@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Smart Wheelchair · Group 2027.1.20</title>
+<meta name="theme-color" content="#044F5F">
 <meta name="description" content="AIUB capstone Group 2027.1.20 Smart Wheelchair dashboard with NOVA companion. Simulated data demo.">
-<link rel="stylesheet" href="css/styles.css?v=20261221g">
+<link rel="stylesheet" href="css/styles.css?v=20261221i">
 </head>
 <body data-auth-state="locked">
-<a class="skip-link" href="#mainContent">Skip to dashboard</a>
+<a class="skip-link" id="skipLink" href="#loginGate">Skip to dashboard</a>
 <header class="topbar">
   <div class="brand-lockup">
     <div class="brand-mark" aria-hidden="true"><span></span></div>
@@ -24,11 +25,11 @@
       <span id="linkStatus" class="link-status offline">Checking connection</span>
       <span class="link-meta"><small id="linkSource">Configured source</small><small id="linkUpdated"></small><small id="linkLatency"></small></span>
     </div>
-    <div class="header-actions" aria-label="Dashboard display controls"><button id="langToggle" type="button" class="toggle-btn">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn">Dark</button></div>
+    <div class="header-actions" aria-label="Dashboard display controls"><button id="langToggle" type="button" class="toggle-btn" aria-pressed="false">বাংলা</button><button id="themeToggle" type="button" class="toggle-btn" aria-pressed="false">Dark</button></div>
   </div>
 </header>
 
-<section id="loginGate" class="login-gate" aria-label="Sign in">
+<section id="loginGate" class="login-gate" aria-label="Sign in" tabindex="-1">
   <div class="login-card">
     <p class="section-kicker" id="loginKicker">Secure access</p>
     <h2 id="loginTitle">Sign in to your dashboard</h2>
@@ -50,7 +51,7 @@
   <button type="button" role="tab" data-view-tab="system">System</button>
 </nav>
 
-<main class="layout" id="mainContent" hidden>
+<main class="layout" id="mainContent" hidden tabindex="-1">
   <section class="view-panel" data-view-panel="overview" id="overview" aria-label="Overview">
     <section class="patient-strip" aria-label="Assigned patient and current state">
       <div class="patient-identity">
@@ -350,22 +351,22 @@
 <button id="floatingAi" hidden class="floating-ai" type="button" aria-label="Open NOVA AI chatbot" aria-expanded="false" aria-controls="chatColumn"><span class="floating-ai-mark" aria-hidden="true">N</span><span>NOVA</span></button>
 <footer id="dashboardFooter" hidden><p>Group 2027.1.20 · Simulated data demo · Screening only, not diagnosis</p></footer>
 
-<script src="js/i18n.js?v=20261221g"></script>
-<script src="js/config.js?v=20261221f"></script>
+<script src="js/i18n.js?v=20261221i"></script>
+<script src="js/config.js?v=20261221i"></script>
 <script src="js/phrases.js?v=20261220i"></script>
 <script src="js/companion.js?v=20261220i"></script>
-<script src="js/hybrid.js?v=20261221f"></script>
-<script src="js/gps-maps.js?v=20261221f"></script>
-<script src="js/app.js?v=20261221f"></script>
-<script src="js/simulation.js?v=20261221f"></script>
+<script src="js/hybrid.js?v=20261221i"></script>
+<script src="js/gps-maps.js?v=20261221i"></script>
+<script src="js/app.js?v=20261221i"></script>
+<script src="js/simulation.js?v=20261221i"></script>
 <script src="js/live-link.js?v=20261220l"></script>
 <script src="js/single-wheelchair.js?v=20261220m"></script>
-<script src="js/role-access.js?v=20261221f"></script>
-<script src="js/access.js?v=20261221f"></script>
-<script src="js/views.js?v=20261221f"></script>
+<script src="js/role-access.js?v=20261221i"></script>
+<script src="js/access.js?v=20261221i"></script>
+<script src="js/views.js?v=20261221i"></script>
 <script src="js/state-sync.js?v=20261220i"></script>
-<script src="js/prescription.js?v=20261221f"></script>
-<script src="js/auth.js?v=20261221f"></script>
-<script src="js/registry.js?v=20261221f"></script>
+<script src="js/prescription.js?v=20261221i"></script>
+<script src="js/auth.js?v=20261221i"></script>
+<script src="js/registry.js?v=20261221i"></script>
 </body>
 </html>
