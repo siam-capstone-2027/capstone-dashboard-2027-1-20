@@ -243,7 +243,7 @@
   function skipped(node){
     var el=node.nodeType===1?node:node.parentElement;
     if(!el) return true;
-    if(el.closest('script,style,code,pre,[data-no-i18n],#langToggle,.msg.user,.history-title')) return true;
+    if(el.closest('script,style,code,pre,[data-no-i18n],#langToggle,.msg.user,.msg.bot,.history-title')) return true;
     return false;
   }
   function applyTextNode(node){

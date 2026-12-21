@@ -149,7 +149,11 @@ def essential_payload(con, auth, scope):
       "allergies":payload.get("allergies",[]),"reminders":meds,
       "recent_context":scopemod.recent_context(con,scope),
       "emergency":{"note":payload.get("emergency_note","")},
-      "voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local"},
+      "voice":{"profile_id":"nova_woman_v1","whisper":"local","piper":"local",
+        "language":(lambda r: (r[1] or r[0] or "en") if r else "en")(con.execute("SELECT dashboard_language,explicit_language FROM chatbot_namespaces WHERE namespace_id=?",(scope["namespace_id"],)).fetchone()),
+        "tts_language":(lambda r: (r[1] or r[0] or "en") if r else "en")(con.execute("SELECT dashboard_language,explicit_language FROM chatbot_namespaces WHERE namespace_id=?",(scope["namespace_id"],)).fetchone()),
+        "dashboard_language":(lambda r: (r[0] or "en") if r else "en")(con.execute("SELECT dashboard_language,explicit_language FROM chatbot_namespaces WHERE namespace_id=?",(scope["namespace_id"],)).fetchone()),
+        "explicit_language":(lambda r: r[1] if r else None)(con.execute("SELECT dashboard_language,explicit_language FROM chatbot_namespaces WHERE namespace_id=?",(scope["namespace_id"],)).fetchone())},
       "version":rx["id"] if rx else 1}
 
 DEVICE_ID = os.environ.get("SYSTEM_ID") or os.environ.get("WHEELCHAIR_ID") or os.environ.get("WHEELCHAIR_DEVICE_ID", registrymod.SYSTEM_ID)
@@ -642,30 +646,55 @@ class Handler(BaseHTTPRequestHandler):
                 # are ignored and rebuilt from the authenticated scope.
                 selected=data.get("selected_patient_id") or ctx.get("selected_patient_id")
                 scope=scopemod.resolve_scope(con,auth,DEVICE_ID,selected_patient_id=selected,default_patient_id=(get_assignment(con) or {}).get("patient_public_id"))
+                dashboard_language=data.get("dashboard_language") or ctx.get("dashboard_language")
+                explicit_language=data.get("explicit_language") or ctx.get("explicit_language")
+                reply_language=data.get("reply_language") or ctx.get("reply_language")
                 if not scope:
-                    return self.send_json(403,{"error":"forbidden","reply":scopemod.GENERIC_REFUSAL,"message":scopemod.GENERIC_REFUSAL})
+                    lang=scopemod.explicit_language_request(msg) or scopemod.clean_language(explicit_language) or scopemod.clean_language(dashboard_language,"en")
+                    refusal=scopemod.generic_refusal(lang)
+                    return self.send_json(403,{"error":"forbidden","reply":refusal,"message":refusal,"language":lang,"reply_language":lang,"dashboard_language":scopemod.clean_language(dashboard_language,"en"),"explicit_language":scopemod.clean_language(explicit_language),"voice_language":lang,"tts_language":lang})
+                language_state=scopemod.resolve_language_state(con,scope,msg,dashboard_language,explicit_language,reply_language)
+                lang=language_state["reply_language"]
                 ess=essential_payload(con,auth,scope) or {}
                 if scopemod.cross_patient_request(msg,scope):
-                    reply=scopemod.GENERIC_REFUSAL
+                    reply=scopemod.generic_refusal(lang)
                     scopemod.record_exchange(con,scope,msg,reply,"scope_refusal")
-                    return self.send_json(200,{"reply":reply,"source":"scope_guard","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope)})
+                    return self.send_json(200,{"reply":reply,"source":"scope_guard","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope),**{k:v for k,v in language_state.items() if k!="explicit_request"}})
                 low=msg.lower(); meds=ess.get("medications") or []
-                if any(x in low for x in ["chest pain","ambulance","emergency","cannot breathe"]):
-                    reply="I am treating this as urgent. Please stay still. I will raise an emergency alert now. Call emergency help immediately if symptoms are severe."
-                elif any(x in low for x in ["increase dose","double dose","change medicine","diagnose"]):
-                    reply="I cannot diagnose or change medicine dose. Please follow the verified prescription and ask your doctor."
-                elif any(x in low for x in ["medicine","medication","tablet","osudh"]):
-                    reply=("Your verified routine includes "+", ".join(str(m.get("medicine") or m.get("name"))+" "+str(m.get("strength",""))+" at "+str(m.get("schedule") or m.get("time","")) for m in meds[:4])+". I will remind you on time.") if meds else "No verified medicine routine is saved yet. I will not invent one without a doctor prescription."
-                elif any(x in low for x in ["doctor","appointment"]):
-                    doc=(ess.get("doctor") or {}).get("name","your doctor"); reply=f"I am here with you. Your saved doctor is {doc}. Tell me if you want an appointment reminder."
-                elif any(x in low for x in ["caregiver","carer"]):
-                    reply=f"Your saved caregiver is {(ess.get('caregiver') or {}).get('name','not recorded')}."
-                elif any(x in low for x in ["relative","family contact","emergency contact"]):
-                    rel=ess.get("relative") or {}; reply=f"Your saved family contact is {rel.get('name','not recorded')}."
+                explicit_only=bool(language_state.get("explicit_request")) and len(msg.split())<=7
+                if explicit_only:
+                    reply=("ঠিক আছে, বন্ধু। এখন থেকে বাংলায় কথা বলবো। আপনার অবস্থা জানতে চান, নাকি ওষুধের সময়?" if lang=="bn" else "Alright, my friend. I will speak in English now. How can I help you?")
+                elif any(x in low for x in ["chest pain","ambulance","emergency","cannot breathe","বুকে ব্যথা","শ্বাসকষ্ট","অ্যাম্বুলেন্স"]):
+                    reply=("আমি এটাকে জরুরি হিসেবে নিচ্ছি। অনুগ্রহ করে স্থির থাকুন। আমি এখনই জরুরি সতর্কতা পাঠাচ্ছি। উপসর্গ বেশি হলে এখনই জরুরি সাহায্য ডাকুন।" if lang=="bn" else "I am treating this as urgent. Please stay still. I will raise an emergency alert now. Call emergency help immediately if symptoms are severe.")
+                elif any(x in low for x in ["increase dose","double dose","change medicine","diagnose","ডোজ বাড়া","রোগ নির্ণয়"]):
+                    reply=("আমি রোগ নির্ণয় করতে বা ওষুধের ডোজ বদলাতে পারি না। অনুগ্রহ করে যাচাই করা প্রেসক্রিপশন মানুন আর ডাক্তারকে জিজ্ঞাসা করুন।" if lang=="bn" else "I cannot diagnose or change medicine dose. Please follow the verified prescription and ask your doctor.")
+                elif any(x in low for x in ["medicine","medication","tablet","osudh","oshudh","ওষুধ"]):
+                    if meds:
+                        items=", ".join(str(m.get("medicine") or m.get("name"))+" "+str(m.get("strength",""))+(" সময় " if lang=="bn" else " at ")+str(m.get("schedule") or m.get("time","")) for m in meds[:4])
+                        reply=(f"আপনার যাচাই করা ওষুধের তালিকায় আছে {items}। আমি সময়মতো মনে করিয়ে দেবো।" if lang=="bn" else f"Your verified routine includes {items}. I will remind you on time.")
+                    else:
+                        reply=("এখনো যাচাই করা ওষুধের তালিকা সংরক্ষিত নেই। ডাক্তারের প্রেসক্রিপশন ছাড়া আমি কোনো ওষুধ বানিয়ে বলবো না।" if lang=="bn" else "No verified medicine routine is saved yet. I will not invent one without a doctor prescription.")
+                elif any(x in low for x in ["doctor","appointment","ডাক্তার","সাক্ষাৎ"]):
+                    doc=(ess.get("doctor") or {}).get("name","আপনার ডাক্তার" if lang=="bn" else "your doctor")
+                    reply=(f"আমি আপনার পাশে আছি। আপনার সংরক্ষিত ডাক্তার হলেন {doc}। সাক্ষাতের রিমাইন্ডার চাইলে বলবেন।" if lang=="bn" else f"I am here with you. Your saved doctor is {doc}. Tell me if you want an appointment reminder.")
+                elif any(x in low for x in ["caregiver","carer","পরিচর্যাকারী"]):
+                    name=(ess.get('caregiver') or {}).get('name','লেখা নেই' if lang=="bn" else 'not recorded')
+                    reply=(f"আপনার সংরক্ষিত পরিচর্যাকারী হলেন {name}।" if lang=="bn" else f"Your saved caregiver is {name}.")
+                elif any(x in low for x in ["relative","family contact","emergency contact","পরিবার","জরুরি যোগাযোগ"]):
+                    rel=ess.get("relative") or {}; name=rel.get('name','লেখা নেই' if lang=="bn" else 'not recorded')
+                    reply=(f"আপনার সংরক্ষিত পরিবারের যোগাযোগ হলো {name}।" if lang=="bn" else f"Your saved family contact is {name}.")
+                elif any(x in low for x in ["condition","how am i","obostha","অবস্থা"]):
+                    profile=ess.get("profile") or {}
+                    if lang=="bn":
+                        reply=f"আপনার সর্বশেষ তথ্য হলো হৃদস্পন্দন {profile.get('hr','—')}, এসপিও২ {profile.get('spo2','—')} শতাংশ, তাপমাত্রা {profile.get('temp_c','—')} ডিগ্রি। এটা শুধু প্রাথমিক পরীক্ষা, রোগ নির্ণয় নয়। এখন কেমন লাগছে?"
+                    else:
+                        reply=f"Your latest readings are heart rate {profile.get('hr','—')}, SpO2 {profile.get('spo2','—')} percent, temperature {profile.get('temp_c','—')} degrees. This is screening only, not diagnosis. How are you feeling now?"
                 else:
-                    reply="I am NOVA, here with you. Tell me how you are feeling, or ask about your verified medicine, doctor or appointment."
+                    reply=("আমি নোভা, আপনার পাশে আছি। কেমন লাগছে বলুন, অথবা যাচাই করা ওষুধ, ডাক্তার বা সাক্ষাৎ নিয়ে জিজ্ঞাসা করুন।" if lang=="bn" else "I am NOVA, here with you. Tell me how you are feeling, or ask about your verified medicine, doctor or appointment.")
+                if language_state.get("explicit_request") and not explicit_only:
+                    reply=("ঠিক আছে, বন্ধু। এখন থেকে বাংলায় কথা বলবো। " if lang=="bn" else "Alright, my friend. I will speak in English now. ")+reply
                 scopemod.record_exchange(con,scope,msg,reply,"cloud")
-                return self.send_json(200,{"reply":reply,"source":"cloud","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope),"recent_context":scopemod.recent_context(con,scope)})
+                return self.send_json(200,{"reply":reply,"source":"cloud","identity":"NOVA","tone":"warm professional woman companion","scope":scopemod.public_scope(scope),"recent_context":scopemod.recent_context(con,scope),**{k:v for k,v in language_state.items() if k!="explicit_request"}})
             if path == "/api/sync/events":
                 if not self.require_permission(auth,"sync:write"): return
                 selected=data.get("selected_patient_id") or data.get("patient_id")

@@ -15,6 +15,40 @@ from datetime import datetime, timezone
 
 MEDICAL_CHAT_ROLES = {"doctor", "patient", "caregiver", "relative", "device"}
 GENERIC_REFUSAL = "I can only help with care information available in this conversation."
+GENERIC_REFUSAL_BN = "আমি শুধু এই কথোপকথনে থাকা যত্নের তথ্য নিয়ে সাহায্য করতে পারি।"
+_EXPLICIT_PATTERNS = {
+    "en": [
+        r"\b(?:please\s+)?(?:speak|talk|reply|answer|respond|write|chat|communicate|use|switch|change)(?:\s+to\s+me|\s+with\s+me)?\s+(?:in\s+|to\s+)?english\b",
+        r"\benglish\s+(?:e|te|in)\s+(?:kotha\s+)?(?:bolo|bolun|reply\s+dao|answer\s+dao|uttor\s+dao)\b",
+        r"\b(?:ingreji|ingrejite|ingreji\s+te|english)\s+(?:kotha\s+)?(?:bolo|bolun|reply\s+dao|answer\s+dao|uttor\s+dao)\b",
+        r"ইংরেজিতে\s+(?:কথা\s+)?(?:বলো|বলুন|উত্তর\s+দাও|উত্তর\s+দিন)",
+        r"^\s*(?:please\s+)?(?:only\s+)?english(?:\s+please)?\s*$",
+    ],
+    "bn": [
+        r"\b(?:please\s+)?(?:speak|talk|reply|answer|respond|write|chat|communicate|use|switch|change)(?:\s+to\s+me|\s+with\s+me)?\s+(?:in\s+|to\s+)?(?:bangla|bengali)\b",
+        r"\b(?:banglay|bangla\s+te|bangla\s+e|bengali\s+te|bengali\s+e)\s+(?:kotha\s+)?(?:bolo|bolun|reply\s+dao|answer\s+dao|uttor\s+dao)\b",
+        r"\b(?:bangla|bengali)\s+(?:kotha\s+)?(?:bolo|bolun|reply\s+dao|answer\s+dao|uttor\s+dao)\b",
+        r"বাংলা(?:য়|তে)\s+(?:কথা\s+)?(?:বলো|বলুন|উত্তর\s+দাও|উত্তর\s+দিন)",
+        r"^\s*(?:please\s+)?(?:only\s+)?(?:bangla|bengali)(?:\s+please)?\s*$",
+    ],
+}
+
+def clean_language(value, default=None):
+    return value if value in {"en", "bn"} else default
+
+def explicit_language_request(message: str):
+    text = " " + re.sub(r"\s+", " ", re.sub(r"[?!.,;:'\"()]", " ", str(message or "").lower())).strip() + " "
+    found = []
+    for lang, patterns in _EXPLICIT_PATTERNS.items():
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            if match:
+                found.append((match.start(), lang))
+    return max(found)[1] if found else None
+
+def generic_refusal(language: str) -> str:
+    return GENERIC_REFUSAL_BN if language == "bn" else GENERIC_REFUSAL
+
 _PATIENT_ID_RE = re.compile(r"\b(?:PAT|PT)-\d{4,}(?:-\d+)?\b", re.I)
 _CROSS_PATIENT_RE = re.compile(
     r"\b(other|another|different)\s+(patient|person|user)\b|"
@@ -62,6 +96,10 @@ def ensure_scope_tables(con) -> None:
     )
     # Partition columns for offline sync. Existing rows stay readable by
     # legacy tests, new rows always carry the full namespace identity.
+    namespace_cols = {r[1] for r in con.execute("PRAGMA table_info(chatbot_namespaces)")}
+    for name in ("dashboard_language", "explicit_language"):
+        if name not in namespace_cols:
+            con.execute(f"ALTER TABLE chatbot_namespaces ADD COLUMN {name} TEXT")
     cols = {r[1] for r in con.execute("PRAGMA table_info(sync_events)")}
     for name, kind in [
         ("namespace_id", "TEXT"), ("system_id", "TEXT"),
@@ -219,6 +257,54 @@ def resolve_scope(con, auth: dict, system_id: str, selected_patient_id=None,
         "allowed_patient_ids": allowed if auth.get("role") in {"doctor", "admin"} else [patient_id],
     }
 
+
+
+def resolve_language_state(con, scope: dict, message: str, dashboard_language=None,
+                           explicit_language=None, reply_language=None) -> dict:
+    """Dashboard language is default; explicit request overrides and persists.
+
+    A changed dashboard language resets the explicit override. Client values
+    are language preferences only and never affect patient scope.
+    """
+    ensure_scope_tables(con)
+    row = con.execute(
+        "SELECT dashboard_language,explicit_language FROM chatbot_namespaces WHERE namespace_id=?",
+        (scope["namespace_id"],),
+    ).fetchone()
+    stored_dashboard = clean_language(row[0] if row else None, "en")
+    stored_explicit = clean_language(row[1] if row else None)
+    requested_dashboard = clean_language(dashboard_language)
+    if requested_dashboard and requested_dashboard != stored_dashboard:
+        dashboard = requested_dashboard
+        explicit = None
+    else:
+        dashboard = requested_dashboard or stored_dashboard
+        explicit = stored_explicit
+    # A client that already resolved the same conversation may carry its
+    # explicit choice, especially after offline/local turns.
+    client_explicit = clean_language(explicit_language)
+    if client_explicit and not (requested_dashboard and requested_dashboard != stored_dashboard):
+        explicit = client_explicit
+    requested = explicit_language_request(message)
+    if requested:
+        explicit = requested
+    # reply_language is accepted only when it agrees with dashboard/explicit
+    # state. It cannot silently override either rule.
+    reply = explicit or dashboard
+    con.execute(
+        "UPDATE chatbot_namespaces SET dashboard_language=?,explicit_language=?,updated_at=? WHERE namespace_id=?",
+        (dashboard, explicit, now(), scope["namespace_id"]),
+    )
+    con.commit()
+    return {
+        "dashboard_language": dashboard,
+        "explicit_language": explicit,
+        "reply_language": reply,
+        "language": reply,
+        "voice_language": reply,
+        "tts_language": reply,
+        "explicit_request": requested,
+    }
 
 def cross_patient_request(message: str, scope: dict) -> bool:
     text = str(message or "")

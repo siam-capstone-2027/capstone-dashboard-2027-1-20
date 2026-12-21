@@ -1,6 +1,7 @@
 (function(){
   'use strict';
-  var companion = new Companion(window.PHRASES || []);
+  var initialDashboardLang=(window.dashboardContext&&window.dashboardContext.lang)||localStorage.getItem('dashLang')||'en';
+  var companion = new Companion(window.PHRASES || [], initialDashboardLang);
   var history = [{hr:75,spo2:97,temp:36.5}]; var chartRaf=0;
   var els = {};
   ['hr','spo2','temp','battery'].forEach(function(k){
@@ -107,7 +108,8 @@
   document.getElementById('presetAttention').addEventListener('click',function(){ markPreset('presetAttention'); preset(125,88,38.6); });
   document.getElementById('presetFever').addEventListener('click',function(){ markPreset('presetFever'); preset(76,98,39); });
 
-  var GREETING='Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?';
+  var GREETINGS={en:'Hello, my friend. I am your wheelchair companion. Ask me about condition, medicine time, doctor appointment, or just talk with me. How is your day going so far?',bn:'আসসালামু আলাইকুম, বন্ধু। আমি আপনার হুইলচেয়ার সঙ্গী। আপনার অবস্থা, ওষুধের সময় বা ডাক্তারের সাক্ষাৎ নিয়ে জিজ্ঞাসা করুন, অথবা শুধু আমার সঙ্গে গল্প করুন। আজকের দিন কেমন যাচ্ছে?'};
+  function greetingText(){return GREETINGS[companion.dashboardLang]||GREETINGS.en;}
   var chats=[]; var activeChatId=null; var loadedStoreKey=null;
   function storeKey(){
     var a=window.novaAuth&&window.novaAuth.account();
@@ -136,7 +138,7 @@
   }
   function resetCompanionContext(chat){
     companion.pending=null; companion.name=null; companion.likes=[];
-    companion.lang='en'; companion.turn=0; companion.lastTopic=null; companion.variantCursor={}; companion.variantBags={}; companion.replyHistory={}; companion.frameCursor=0; companion.lastReply=''; companion.repeatCounts={}; companion.alerts=[];
+    companion.setDashboardLanguage((window.dashboardContext&&window.dashboardContext.lang)||localStorage.getItem('dashLang')||companion.dashboardLang); companion.turn=0; companion.lastTopic=null; companion.variantCursor={}; companion.variantBags={}; companion.replyHistory={}; companion.frameCursor=0; companion.lastReply=''; companion.repeatCounts={}; companion.alerts=[];
     // Fresh chat (only greeting) waits for day check-in answer.
     if(chat && chat.messages.length<=1) companion.pending='day_check';
   }
@@ -144,7 +146,7 @@
     var now=Date.now();
     var chat={ id:'chat-'+now+'-'+Math.random().toString(36).slice(2,8),
       title:'New chat', createdAt:now, updatedAt:now,
-      messages:[{who:'bot', text:GREETING, ts:now}] };
+      messages:[{who:'bot', text:greetingText(), ts:now, language:companion.dashboardLang}] };
     chats.unshift(chat); activeChatId=chat.id;
     resetCompanionContext(chat); saveChats(); renderHistory(); renderMessages();
     return chat;
@@ -212,11 +214,13 @@
     if(!chat.title || chat.title==='New chat'){
       chat.title=q.trim().slice(0,48);
     }
-    var finish=function(text){addMsg(text,'bot');chat.messages.push({who:'bot',text:text,ts:Date.now()});chat.updatedAt=Date.now();saveChats();renderHistory();renderAlerts();};
+    var replyLanguage=companion.resolveLanguage(q,(window.dashboardContext&&window.dashboardContext.lang)||localStorage.getItem('dashLang')||companion.dashboardLang);
+    var languageState=companion.languageState();
+    var finish=function(text,lang){addMsg(text,'bot');chat.messages.push({who:'bot',text:text,ts:Date.now(),language:lang||replyLanguage});chat.updatedAt=Date.now();saveChats();renderHistory();renderAlerts();};
     if(window.hybridNova){
       var prof=window.dashboardContext&&window.dashboardContext.profile;
-      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),system_id:window.dashboardContext&&window.dashboardContext.deviceId,device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion,account_id:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().id:'signed-out',role:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().role:'signed-out'},function(){return companion.reply(q).text}).then(function(r){finish(r.text)}).catch(function(){finish(companion.reply(q).text)});
-    }else finish(companion.reply(q).text);
+      window.hybridNova.reply(q,{patient_id:window.dashboardContext?window.dashboardContext.patientId:(prof?prof.id:'PT-2026-001'),system_id:window.dashboardContext&&window.dashboardContext.deviceId,device_id:window.dashboardContext&&window.dashboardContext.deviceId,assignment_version:window.dashboardContext&&window.dashboardContext.assignmentVersion,account_id:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().id:'signed-out',role:window.novaAuth&&window.novaAuth.account()?window.novaAuth.account().role:'signed-out',dashboard_language:languageState.dashboard_language,explicit_language:languageState.explicit_language,reply_language:languageState.reply_language,language_resolved:true,voice_language:languageState.voice_language,tts_language:languageState.tts_language},function(){return companion.reply(q).text}).then(function(r){finish(r.text,r.language||r.reply_language)}).catch(function(){var local=companion.reply(q);finish(local.text,local.language)});
+    }else {var localOnly=companion.reply(q);finish(localOnly.text,localOnly.language);}
   }
   document.getElementById('chatForm').addEventListener('submit',function(e){
     e.preventDefault();
@@ -276,7 +280,7 @@
   }else{
     resetCompanionContext(activeChat()); renderHistory(); renderMessages();
   }}
-  document.addEventListener('dashboard-theme',function(){drawChart();});document.addEventListener('nova-language',function(){drawChart();renderAlerts();renderHistory();});document.addEventListener('dashboard-context',function(e){companion.setContext({role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
+  document.addEventListener('dashboard-theme',function(){drawChart();});document.addEventListener('nova-language',function(e){companion.setDashboardLanguage(e.detail&&e.detail.lang);if(window.hybridNova&&window.hybridNova.setDashboardLanguage)window.hybridNova.setDashboardLanguage(companion.dashboardLang);drawChart();renderAlerts();renderHistory();});document.addEventListener('dashboard-context',function(e){companion.setContext({dashboardLanguage:e.detail.lang,role:e.detail.role,patient:e.detail.patient,patientId:e.detail.patientId,deviceId:e.detail.deviceId,assignmentVersion:e.detail.assignmentVersion,motion:e.detail.motion,profile:e.detail.profile});update(false);});
   window.refreshDashboardVitals=function(){update(false);};
   window.dashboardCompanion=companion;
   document.addEventListener('simulation-state',function(e){ update(false); if(e.detail.decision!=='SYSTEM NORMAL'){ var msg=e.detail.decision+': '+e.detail.detail; if(companion.alerts[companion.alerts.length-1]!==msg){ companion.alerts.push(msg); renderAlerts(); } } });

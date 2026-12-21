@@ -1,0 +1,74 @@
+{
+  "simulated_data_only": true,
+  "source": "simulated_clean_rebuild_v1",
+  "seed": 20261220,
+  "limit_note": "Accuracy is measured only on held out simulated test rows. Simulated accuracy is inflated compared with real patient use. It is not patient proof.",
+  "vitals": {
+    "total_rows": 4000,
+    "train_rows": 3200,
+    "accuracy": 0.9762,
+    "correct": 781,
+    "test_rows": 800,
+    "denominator": "781 correct out of 800 held out simulated test rows",
+    "confusion_matrix": {
+      "normal": {
+        "normal": 392,
+        "needs_attention": 8
+      },
+      "needs_attention": {
+        "normal": 11,
+        "needs_attention": 389
+      }
+    },
+    "per_class": {
+      "normal": {
+        "precision": 0.9727,
+        "recall": 0.98,
+        "f1": 0.9763,
+        "support": 400
+      },
+      "needs_attention": {
+        "precision": 0.9798,
+        "recall": 0.9725,
+        "f1": 0.9762,
+        "support": 400
+      }
+    },
+    "simulated_test_data": true,
+    "limit_note": "Accuracy is measured only on held out simulated test rows. Simulated accuracy is inflated compared with real patient use. It is not patient proof."
+  },
+  "fall_motion": {
+    "total_rows": 3000,
+    "train_rows": 2400,
+    "accuracy": 0.9933,
+    "correct": 596,
+    "test_rows": 600,
+    "denominator": "596 correct out of 600 held out simulated test rows",
+    "confusion_matrix": {
+      "normal_movement": {
+        "normal_movement": 299,
+        "fall_like": 1
+      },
+      "fall_like": {
+        "normal_movement": 3,
+        "fall_like": 297
+      }
+    },
+    "per_class": {
+      "normal_movement": {
+        "precision": 0.9901,
+        "recall": 0.9967,
+        "f1": 0.9934,
+        "support": 300
+      },
+      "fall_like": {
+        "precision": 0.9966,
+        "recall": 0.99,
+        "f1": 0.9933,
+        "support": 300
+      }
+    },
+    "simulated_test_data": true,
+    "limit_note": "Accuracy is measured only on held out simulated test rows. Simulated accuracy is inflated compared with real patient use. It is not patient proof."
+  }
+}

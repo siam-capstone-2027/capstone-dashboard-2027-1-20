@@ -1,0 +1,50 @@
+{
+  "model_type": "gaussian_naive_bayes",
+  "task": "vitals_screening",
+  "simulated_training_data": true,
+  "source": "simulated_clean_rebuild_v1",
+  "feature_names": [
+    "temperature_c",
+    "heart_rate_bpm",
+    "spo2_percent"
+  ],
+  "labels": [
+    "normal",
+    "needs_attention"
+  ],
+  "feature_mean": [
+    36.633719,
+    84.026219,
+    95.710375
+  ],
+  "feature_scale": [
+    1.179839,
+    20.361122,
+    3.465945
+  ],
+  "centroids": {
+    "normal": [
+      36.619356,
+      78.2955,
+      97.506187
+    ],
+    "needs_attention": [
+      36.648081,
+      89.756938,
+      93.914562
+    ]
+  },
+  "variances": {
+    "normal": [
+      0.116435,
+      77.144842,
+      1.429118
+    ],
+    "needs_attention": [
+      2.667194,
+      686.323452,
+      16.146544
+    ]
+  },
+  "limit_note": "Accuracy is measured only on held out simulated test rows. Simulated accuracy is inflated compared with real patient use. It is not patient proof."
+}

@@ -58,3 +58,10 @@ conversation namespaces. They cannot read each other's chat memory.
 - `GET /api/patients/{patient_id}/essential`
 - `POST /api/sync/events`
 - `GET /api/auth/me` returns the resolved chatbot scope.
+
+## Reply language state
+
+- Dashboard language is stored per chatbot namespace as the default reply language.
+- Explicit English or Bangla requests override the dashboard and persist in that namespace.
+- A dashboard language switch resets the explicit override.
+- Language state never changes patient, account, role or system scope.

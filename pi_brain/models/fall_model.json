@@ -1,0 +1,43 @@
+{
+  "model_type": "gaussian_naive_bayes",
+  "task": "fall_like_motion_screening",
+  "simulated_training_data": true,
+  "source": "simulated_clean_rebuild_v1",
+  "feature_names": [
+    "tilt_deg",
+    "shake"
+  ],
+  "labels": [
+    "normal_movement",
+    "fall_like"
+  ],
+  "feature_mean": [
+    15.499267,
+    19.834746
+  ],
+  "feature_scale": [
+    11.673746,
+    14.48135
+  ],
+  "centroids": {
+    "normal_movement": [
+      5.287217,
+      7.317092
+    ],
+    "fall_like": [
+      25.711317,
+      32.3524
+    ]
+  },
+  "variances": {
+    "normal_movement": [
+      8.680187,
+      14.973645
+    ],
+    "fall_like": [
+      55.30057,
+      91.062043
+    ]
+  },
+  "limit_note": "Accuracy is measured only on held out simulated test rows. Simulated accuracy is inflated compared with real patient use. It is not patient proof."
+}

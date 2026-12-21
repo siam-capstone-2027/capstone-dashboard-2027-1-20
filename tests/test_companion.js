@@ -23,7 +23,7 @@ check('open the door honest limit', /cannot open the door/i.test(c.reply('open t
 check('yes queues family update', /family update queued/i.test(c.reply('yes').text));
 c = fresh();
 check('call my son honest limit', /cannot place a phone call/i.test(c.reply('call my son').text));
-c = fresh();
+c = fresh(); c.setDashboardLanguage('bn');
 let r = c.reply('ami valo achi na');
 check('ami valo achi na caring Bangla, not vitals dump', /খারাপ লাগলো/.test(r.text) && !/heart rate 75/.test(r.text), r.text);
 c = fresh();
@@ -55,6 +55,7 @@ check('stop', /Stop request sent/.test(c.reply('stop').text));
 check('chest pain urgent', /urgent/i.test(c.reply('chest pain').text));
 check('double dose refused', /cannot diagnose or change any dose/i.test(c.reply('can i take double dose').text));
 check('banglay bolo', /বাংলায়/.test(c.reply('banglay bolo').text));
+check('explicit English switches back', /speak in English now/.test(c.reply('speak english').text));
 check('joke', /calendar smile/i.test(c.reply('tell me a joke').text));
 check('hungry offer', /family update asking for food/i.test(c.reply('i am hungry').text));
 check('toilet help queued', /toilet help/i.test(c.reply('i need toilet').text));

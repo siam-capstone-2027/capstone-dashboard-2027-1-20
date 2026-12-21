@@ -1,0 +1,139 @@
+{
+  "identity": {
+    "system_id": "WC-2027.1.20-001",
+    "wheelchair_id": "WC-2027.1.20-001",
+    "component_id": "PI-WC-2027.1.20-001",
+    "component_type": "raspberry_pi",
+    "esp32_component_id": "ESP32-WC-2027.1.20-001",
+    "mega_component_id": "MEGA-WC-2027.1.20-001",
+    "serial_number": "",
+    "model": "Raspberry Pi",
+    "firmware_version": ""
+  },
+  "thresholds": {
+    "heart_rate_max_bpm": 100.0,
+    "heart_rate_min_bpm": 60.0,
+    "obstacle_clear_cm": 35.0,
+    "obstacle_stop_cm": 30.0,
+    "shake_max": 20.0,
+    "spo2_min_percent": 90.0,
+    "temperature_max_c": 38.0,
+    "temperature_min_c": 35.0,
+    "tilt_max_deg": 15.0
+  },
+  "navigation": {
+    "max_angular_radps": 0.6,
+    "max_gps_hdop": 3.0,
+    "max_linear_mps": 0.25,
+    "meters_per_pulse": 0.01,
+    "min_confidence": 0.45,
+    "origin_lat": 23.8103,
+    "origin_lon": 90.4125,
+    "qr_markers": {
+      "CORRIDOR_01": {
+        "heading_deg": 45.0,
+        "x_m": 3.0,
+        "y_m": 2.0
+      },
+      "SAFE_SPACE_01": {
+        "heading_deg": 0.0,
+        "x_m": 6.0,
+        "y_m": 4.0
+      }
+    },
+    "safe_space": {
+      "arrival_radius_m": 0.6,
+      "lat": null,
+      "lon": null,
+      "name": "Safe Space",
+      "x_m": 6.0,
+      "y_m": 4.0
+    }
+  },
+  "medicine_schedule": [
+    {
+      "days": [],
+      "dose_text": "Dose written in the prescription schedule",
+      "name": "Medicine A",
+      "time": "08:00",
+      "window_minutes": 30
+    },
+    {
+      "days": [],
+      "dose_text": "Dose written in the prescription schedule",
+      "name": "Medicine B",
+      "time": "20:00",
+      "window_minutes": 30
+    }
+  ],
+  "fallback": {
+    "heartbeat_interval_ms": 250,
+    "pi_failure_threshold_ms": 3000,
+    "esp32_role": "communication_and_alert_only",
+    "esp32_can_move_chair": false,
+    "resume_needs_person_confirmation": true
+  },
+  "companion": {
+    "name": "NOVA",
+    "name_bn": "\u09a8\u09cb\u09ad\u09be",
+    "use_cloud": true,
+    "knowledge_scope": "patient_care_only",
+    "mode": "hybrid_cloud_on_device",
+    "cloud_timeout_seconds": 1.2,
+    "offline_fallback": true,
+    "sync_on_reconnect": true
+  },
+  "nvidia": {
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "timeout_seconds": 25
+  },
+  "serial": {
+    "baud_rate": 115200,
+    "port": "/dev/ttyACM0"
+  },
+  "logging": {
+    "log_file": "logs/brain_log.csv"
+  },
+  "models": {
+    "model_dir": "models"
+  },
+  "voice": {
+    "enabled": true,
+    "microphone": "usb",
+    "alsa_capture_device": "plughw:1,0",
+    "alsa_playback_device": "plughw:1,0",
+    "sample_rate_hz": 16000,
+    "whisper_model": "small",
+    "whisper_device": "cpu",
+    "whisper_compute_type": "int8",
+    "wake_phrase_required": true,
+    "voice_profile": {
+      "profile_id": "nova_woman_v1",
+      "display_name": "NOVA",
+      "gender_presentation": "woman",
+      "speaker_id": "nova",
+      "speaking_rate": 0.95,
+      "pitch_semitones": 0.0,
+      "volume": 0.9,
+      "piper_models": {
+        "bn": "models/piper/nova_bn.onnx",
+        "en": "models/piper/nova_en.onnx"
+      },
+      "piper_configs": {
+        "bn": "models/piper/nova_bn.onnx.json",
+        "en": "models/piper/nova_en.onnx.json"
+      }
+    },
+    "whisper_location": "on_device_always",
+    "piper_location": "on_device_always"
+  },
+  "cloud": {
+    "backend_url": "https://your-free-backend.example",
+    "essential_cache": "~/.config/nova/essential.json",
+    "offline_queue": "~/.config/nova/offline-queue.sqlite3",
+    "sync_batch": 100,
+    "conflict_rule": "verified_prescription_wins",
+    "device_username": "",
+    "device_password_env": "NOVA_DEVICE_PASSWORD"
+  }
+}

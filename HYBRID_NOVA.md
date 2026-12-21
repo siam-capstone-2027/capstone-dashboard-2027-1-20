@@ -16,3 +16,13 @@
 - Dashboard header shows Cloud AI, On-device AI, Syncing or Synced.
 - Safety, emergency, diagnosis, dose and movement requests stay local.
 - No OCR is included in this update.
+
+## NOVA reply language
+
+- Selected dashboard language is NOVA's default reply language.
+- Bangla dashboard means natural Bangla replies even when the user types English or Roman Bangla.
+- English dashboard means English replies even when the user types Bangla.
+- An explicit request such as "English e bolo", "Banglay bolo", "reply in English" or "বাংলায় বলো" overrides the dashboard.
+- The explicit choice stays active for the conversation until the opposite request or a dashboard language switch.
+- Switching dashboard language resets the explicit choice to the newly selected dashboard language.
+- Local companion, cloud backend, hybrid fallback and Pi voice/TTS use the same dashboard, explicit and reply language state.
