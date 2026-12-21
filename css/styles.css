@@ -703,15 +703,23 @@ input[type=range]{height:44px;background-size:100% 10px;background-repeat:no-rep
   .chat-column.floating-open{top:76px;bottom:16px;height:auto}
 }
 
-/* Live-found overlap fixes: chat owns its corner while open; Google's own
-   Map/Satellite control keeps the top-left corner clear of route overlay. */
+/* Live-found overlap fixes: chat owns its corner while open. Google's own
+   controls keep every corner of the iframe: Map/Satellite and fullscreen at
+   the top, satellite thumbnail, zoom and attribution at the bottom. The
+   live-position card starts below the top controls, while route details sit
+   in normal flow below the iframe so they cannot cover any Google control. */
 body.chat-open .floating-ai{display:none!important}
 .chat-head-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 #closeChatBtn{min-height:48px;padding:7px 14px;border-radius:999px}
+.google-map-shell{display:flex;flex-direction:column;min-height:0}
 .google-map-shell .map-overlay-top{top:64px;left:12px;right:auto;max-width:min(380px,calc(100% - 24px))}
+.google-map-shell>.google-route-strip{position:static;z-index:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;width:100%;max-width:none;margin:0;padding:12px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface-raised);box-shadow:none;backdrop-filter:none;overflow:visible}
+.google-map-shell>.google-route-strip span{min-width:0}
+.google-map-shell>.google-route-strip strong{overflow-wrap:anywhere}
 @media(max-width:760px){
   .chat-head{align-items:flex-start}
   .chat-head-actions{gap:6px}
   #closeChatBtn{padding-inline:11px}
   .google-map-shell .map-overlay-top{top:60px;left:8px;right:auto;max-width:calc(100% - 16px)}
+  .google-map-shell>.google-route-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px 12px}
 }

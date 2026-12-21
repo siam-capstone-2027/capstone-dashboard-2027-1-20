@@ -76,3 +76,11 @@ assert.ok(app.includes("document.body.classList.toggle('chat-open', open)"));
 assert.ok(css.includes('body.chat-open .floating-ai{display:none!important}'));
 assert.ok(css.includes('.google-map-shell .map-overlay-top{top:64px'));
 assert.ok(css.includes('.google-map-shell .map-overlay-top{top:60px'));
+
+// Google route details must stay below the iframe, never over Google's
+// satellite thumbnail, zoom, attribution or Map/Satellite controls.
+assert.ok(html.includes('class="map-overlay map-overlay-bottom google-route-strip"'));
+assert.ok(css.includes('.google-map-shell{display:flex;flex-direction:column;min-height:0}'));
+assert.ok(css.includes('.google-map-shell>.google-route-strip{position:static'));
+assert.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+assert.ok(css.includes('.google-map-shell>.google-route-strip{grid-template-columns:repeat(2,minmax(0,1fr))'));
